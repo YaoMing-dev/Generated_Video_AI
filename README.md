@@ -1,89 +1,228 @@
-# gemini-flow-agent
+# Gemini Flow Studio
 
-Bộ điều khiển nội bộ: **Gemini viết content → QC tự động → bạn duyệt → agent Antigravity render trên Google Flow → Gemini QC video → ghép file.**
+App chạy trên máy tính của bạn để làm video ngắn bằng AI:
 
+**Gemini viết kịch bản → tự kiểm tra chất lượng → bạn duyệt → render từng cảnh trên Google Flow → Gemini chấm từng clip → ghép thành video hoàn chỉnh.**
+
+Mọi thứ chạy cục bộ trên máy bạn, dùng tài khoản Google và API key của chính bạn.
+
+---
+
+## Mục lục
+1. [Cần chuẩn bị gì](#1-cần-chuẩn-bị-gì)
+2. [Cài đặt và mở app](#2-cài-đặt-và-mở-app)
+3. [Setup lần đầu (bắt buộc)](#3-setup-lần-đầu-bắt-buộc)
+4. [Làm video đầu tiên](#4-làm-video-đầu-tiên)
+5. [Các mục trong app](#5-các-mục-trong-app)
+6. [Lỗi thường gặp](#6-lỗi-thường-gặp)
+7. [Báo lỗi cho người phát triển](#7-báo-lỗi-cho-người-phát-triển)
+8. [Dành cho người dùng nâng cao](#8-dành-cho-người-dùng-nâng-cao)
+
+---
+
+## 1. Cần chuẩn bị gì
+
+| Thứ cần có | Ghi chú |
+|---|---|
+| Máy Windows 10/11 | |
+| **Python 3.10 trở lên** | Tải tại [python.org/downloads](https://www.python.org/downloads/) |
+| **Google Chrome** hoặc **Microsoft Edge** | Dùng để đăng nhập Google |
+| **Tài khoản Google** dùng được [Google Flow](https://labs.google/fx/tools/flow) | Flow dùng credit của tài khoản. Nên dùng tài khoản phụ |
+| **Gemini API key** | Lấy miễn phí, hướng dẫn ở [bước 3.3](#33-kết-nối-gemini-api-key) |
+| *(Tuỳ chọn)* ffmpeg | Chỉ cần nếu muốn app tự ghép các cảnh thành 1 video |
+
+> **Khi cài Python, nhớ tick ô "Add python.exe to PATH"** ở màn hình đầu tiên của bộ cài. Quên tick thì `start.bat` sẽ báo không tìm thấy Python, phải cài lại.
+
+---
+
+## 2. Cài đặt và mở app
+
+1. Trên trang GitHub này, bấm nút xanh **Code**, chọn **Download ZIP**.
+2. Giải nén ra một thư mục, ví dụ `D:\GeminiFlowStudio-app`.
+3. Vào thư mục vừa giải nén, **bấm đúp `start.bat`**.
+   - Lần đầu, app sẽ tự cài thư viện, mất khoảng 1–2 phút. Cứ để cửa sổ đen chạy.
+   - Xong thì trình duyệt tự mở địa chỉ `http://127.0.0.1:8765`.
+4. **Không tắt cửa sổ đen** trong lúc dùng app. Tắt cửa sổ đó là tắt app.
+
+Những lần sau chỉ cần bấm đúp `start.bat` là app mở ngay.
+
+> Nếu Windows hiện cảnh báo "Windows protected your PC", bấm **More info** rồi **Run anyway**.
+
+---
+
+## 3. Setup lần đầu (bắt buộc)
+
+Lần đầu mở, app hiện màn hình setup gồm 3 bước. **Chưa xong cả 3 bước thì chưa dùng được app**, và phải xong bước trước mới qua được bước sau.
+
+### 3.1. Chọn nơi lưu dữ liệu
+
+Đây là thư mục chứa toàn bộ dữ liệu của app: kịch bản, video, thư viện icon và phiên đăng nhập Google.
+
+1. Giữ đường dẫn gợi ý sẵn (`Documents\GeminiFlowStudio`), hoặc bấm **Chọn thư mục...** để chọn chỗ khác.
+2. Nên chọn ổ còn nhiều dung lượng, vì video chiếm khá nhiều chỗ.
+3. Bấm **Lưu và tiếp tục**.
+
+App tự tạo các thư mục `runs`, `icons`, `browser-profile` bên trong.
+
+### 3.2. Đăng nhập tài khoản Google
+
+1. Bấm **Mở cửa sổ đăng nhập**. Một cửa sổ Chrome **riêng của app** sẽ mở ra trang đăng nhập Google.
+2. Đăng nhập như bình thường, kể cả bước xác minh 2 lớp nếu có.
+3. Đăng nhập xong thì **để nguyên cửa sổ Chrome đó**, quay lại trang setup. Trang sẽ tự nhận ra và chuyển sang bước tiếp theo sau vài giây.
+
+Một vài điều nên biết:
+- Cửa sổ này tách biệt hoàn toàn với Chrome bạn dùng hằng ngày, không đụng tới tab hay tài khoản trong Chrome chính.
+- **App không nhìn thấy và không lưu mật khẩu.** Bạn gõ mật khẩu thẳng vào trang của Google. App chỉ kiểm tra xem đã đăng nhập hay chưa.
+- Phiên đăng nhập được lưu lại, lần sau mở app không phải đăng nhập lại.
+
+### 3.3. Kết nối Gemini API key
+
+1. Mở [aistudio.google.com/apikey](https://aistudio.google.com/apikey), đăng nhập Google nếu được hỏi.
+2. Bấm **Create API key**, rồi copy key vừa tạo (bắt đầu bằng `AIza...`).
+3. Quay lại app, dán key vào ô rồi bấm **Kiểm tra và lưu**.
+   - App gọi thử Gemini bằng key này. **Key chạy được thì mới được lưu.**
+   - Key sai hoặc bị khoá thì app báo lỗi và không cho đi tiếp.
+
+Key chỉ lưu trong file `.env` ngay trong thư mục app trên máy bạn. Mỗi lần mở app sẽ kiểm tra lại key; nếu key bị thu hồi, app sẽ yêu cầu nhập key mới.
+
+### 3.4. Hoàn tất
+
+Xong 3 bước, bấm **Xem hướng dẫn**. App mở trang **Hướng dẫn & checklist**:
+- **Checklist 8 bước** tự đánh dấu khi bạn làm xong từng việc. Mục nào chưa làm có nút **Làm ngay**.
+- Phần giải thích quy trình và câu hỏi thường gặp.
+
+> Nếu sau này bạn đăng xuất Google, xoá phiên đăng nhập hoặc key hỏng, app sẽ chặn tạo video và đưa bạn về lại màn hình setup.
+
+---
+
+## 4. Làm video đầu tiên
+
+### Bước 1: Viết brief
+Vào **Tạo video mới**, điền:
+- **Chủ đề** (bắt buộc). Ví dụ: *Một ngày của cô mèo cam làm barista ở quán cà phê Hà Nội*.
+- Nền tảng, tỉ lệ khung (9:16 dọc hoặc 16:9 ngang), tổng thời lượng. Mỗi cảnh khoảng 8 giây.
+- **Nhân vật:** mô tả ngoại hình thật cụ thể để nhân vật giống nhau ở mọi cảnh. Ví dụ: *Mèo cam mập, mắt xanh lá, đeo tạp dề nâu nhỏ viền trắng*.
+- Những thứ bắt buộc có hoặc cần tránh.
+
+Bấm **Viết kịch bản**. Gemini sẽ viết kịch bản rồi tự chấm 7 tiêu chí; chưa đạt thì tự sửa, tối đa 3 vòng. Tiến trình hiện ngay bên dưới.
+
+### Bước 2: Duyệt kịch bản
+App mở trang dự án. Đọc từng cảnh gồm lời thoại, chữ trên màn hình và **prompt cho Flow**.
+- Muốn sửa prompt thì sửa trực tiếp trong ô, rồi bấm **Lưu prompt**.
+- Điểm QC chi tiết nằm ở mục **Kết quả QC kịch bản** cuối trang.
+- Ưng rồi thì bấm **Duyệt và bắt đầu render**.
+
+> Bước duyệt có mục đích: tránh tốn credit Flow cho kịch bản chưa ổn.
+
+### Bước 3: Render từng cảnh trên Flow
+Với mỗi cảnh:
+1. Bấm **Bắt đầu render**. App tự copy prompt và mở Google Flow trong cửa sổ Chrome của app (đã đăng nhập sẵn).
+2. Trên Flow: chọn **Text to Video**, chọn đúng tỉ lệ khung, dán prompt (Ctrl+V) rồi bấm **Generate**.
+3. Chờ clip tạo xong (thường 1–3 phút), rồi **tải clip về** dạng MP4.
+4. Quay lại app, bấm **Lấy video vừa tải**. App tự tìm file MP4 mới nhất trong thư mục Downloads.
+   - Không tìm thấy thì bấm **Chọn file** để chọn clip bằng tay.
+   - Flow báo lỗi (bị chặn prompt, hết credit...) thì bấm **Báo lỗi**, có thể sửa prompt rồi thử lại.
+
+### Bước 4: QC video
+Khi có clip, bấm **Gemini QC video**. Gemini xem từng clip và chấm 3 tiêu chí: khớp prompt, chất lượng hình, nhất quán nhân vật.
+- **Đạt:** cảnh chuyển sang "Đạt".
+- **Chưa đạt:** cảnh quay lại hàng chờ, kèm prompt đã được sửa để render lại.
+- Bạn cũng có thể tự **Duyệt tay** hoặc bấm **Render lại** nếu không ưng.
+
+### Bước 5: Xuất video
+Khi mọi cảnh đều "Đạt":
+- Bấm **Ghép video** để ra file `final.mp4`, rồi **Tải final.mp4**. Cần cài ffmpeg, xem [mục 6](#6-lỗi-thường-gặp).
+- Caption và hashtag gợi ý nằm ở mục **Nhân vật, caption, hashtag**, có nút copy.
+
+---
+
+## 5. Các mục trong app
+
+| Mục | Dùng để |
+|---|---|
+| **Hướng dẫn & checklist** | Xem tiến độ, checklist và hướng dẫn |
+| **Tạo video mới** | Nhập brief, cho Gemini viết kịch bản |
+| **Dự án** | Danh sách mọi video đã tạo, mở ra để duyệt, render, QC, xuất |
+| **Thư viện icon** | Kho icon dùng chung: kéo thả file SVG, PNG, WebP, JPG, GIF, ICO vào. Mỗi icon có nút copy mã SVG, copy link, tải về, xoá |
+| **Tài khoản & API** | Xem trạng thái đăng nhập Google, đăng xuất hoặc đổi tài khoản, thay hoặc kiểm tra lại API key |
+| **Cài đặt** | Đổi nơi lưu, chọn model Gemini, điểm QC tối thiểu, số lần render lại, thư mục tải về, trình duyệt |
+
+Dữ liệu nằm trong thư mục bạn chọn ở bước setup:
 ```
-brief.yaml ─► gfa new ─► Gemini viết ─► QC (7 tiêu chí) ─► sửa (≤3 vòng) ─► script.md
-                                                                        │ gfa approve
-Antigravity agent ◄──── gfa next (JSON: prompt, tỉ lệ khung) ◄──────────┘
-   │ mở Flow, dán prompt, generate, tải MP4
-   └──► gfa done N --file latest ─► gfa qc-video ─► đạt: done / lỗi: render lại bằng prompt đã sửa
-                                                          └─► gfa report --merge ─► final.mp4
+<thư mục lưu>\
+  runs\<mã dự án>\     kịch bản, điểm QC, videos\, final.mp4
+  icons\               thư viện icon
+  browser-profile\     phiên đăng nhập Google của cửa sổ app
 ```
 
-## Chạy nhanh (Windows)
+---
 
-1. Cài [Python 3.10+](https://www.python.org/downloads/). Khi cài nhớ tick **Add python.exe to PATH**.
-2. Tải repo về (Code → Download ZIP rồi giải nén, hoặc `git clone`).
-3. Bấm đúp **`start.bat`**. Lần đầu sẽ mất 1–2 phút để cài thư viện, sau đó trình duyệt tự mở app.
-4. Làm theo màn hình setup: chọn chỗ lưu, đăng nhập Google, dán Gemini API key (lấy free ở aistudio.google.com/apikey).
+## 6. Lỗi thường gặp
 
-Cần có Chrome hoặc Edge trên máy để đăng nhập Google.
+| Hiện tượng | Cách xử lý |
+|---|---|
+| `start.bat` báo **"Chua cai Python"** | Cài lại Python, nhớ tick **Add python.exe to PATH**. Cài xong thì khởi động lại máy |
+| Cửa sổ đen báo **cài thư viện thất bại** | Kiểm tra mạng, rồi bấm đúp `start.bat` lại |
+| Trình duyệt không tự mở | Tự mở `http://127.0.0.1:8765` |
+| Google báo **"Trình duyệt này có thể không an toàn"** | Đóng cửa sổ đăng nhập rồi bấm lại. Nếu vẫn bị: vào **Cài đặt**, đổi trình duyệt sang Edge (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`), rồi đăng nhập lại |
+| Đã đăng nhập mà setup **vẫn báo chưa đăng nhập** | Giữ cửa sổ Chrome của app đang mở, bấm **Kiểm tra lại**. Nếu vẫn không được, vào **Tài khoản & API** và bấm **Xoá phiên** rồi đăng nhập lại |
+| API key bị từ chối | Tạo key mới ở AI Studio, copy đủ toàn bộ key, không dư dấu cách |
+| Viết kịch bản chậm hoặc báo lỗi 429 | Gói free của Gemini giới hạn số lần gọi mỗi phút. App tự thử lại, cứ chờ |
+| **Lấy video vừa tải** báo không thấy file | Chờ tải xong hẳn (không còn file `.crdownload`), hoặc dùng **Chọn file**. Nếu Chrome lưu ở chỗ khác Downloads, sửa trong **Cài đặt → Thư mục tải về** |
+| **Ghép video** báo thiếu ffmpeg | Mở PowerShell, chạy `winget install ffmpeg`, rồi tắt và mở lại `start.bat` |
+| Cổng 8765 đang bị dùng | Có thể app đang chạy ở cửa sổ khác. Tắt cửa sổ đen cũ rồi mở lại |
 
-## Cài đặt thủ công
+---
 
+## 7. Báo lỗi cho người phát triển
+
+Gặp lỗi thì gửi kèm:
+1. **Ảnh chụp màn hình** trang app lúc bị lỗi.
+2. **Nội dung trong cửa sổ đen** của `start.bat`: bôi đen chữ rồi bấm Ctrl+C để copy, hoặc chụp màn hình cửa sổ đó.
+3. Bạn đang làm tới bước nào trong [mục 4](#4-làm-video-đầu-tiên).
+
+> **Đừng gửi API key, mật khẩu, file `.env` hay thư mục `browser-profile`** cho bất kỳ ai.
+
+---
+
+## 8. Dành cho người dùng nâng cao
+
+<details>
+<summary>Chạy bằng dòng lệnh, dùng với agent Antigravity, tuỳ chỉnh prompt</summary>
+
+### Cài và chạy thủ công
 ```powershell
 pip install -r requirements.txt
-```
-
-## Chạy giao diện web
-
-```powershell
 python -m gfa web
 ```
 
-Trình duyệt sẽ mở `http://127.0.0.1:8765`. Lần đầu mở, app bắt buộc setup theo 3 bước, xong bước trước mới qua được bước sau:
+### Dùng với agent Antigravity
+1. Mở thư mục app trong Antigravity.
+2. Tự đăng nhập Google Flow trong trình duyệt của Antigravity. Agent không đăng nhập hộ.
+3. Trong khung chat của agent, gõ `/make-video` (cả quy trình) hoặc `/flow-render` (chỉ phần render cho dự án đã duyệt).
 
-1. **Chọn chỗ lưu dữ liệu.** Kịch bản, video, thư viện icon và phiên đăng nhập Google đều nằm trong thư mục này.
-2. **Đăng nhập Google.** App mở một cửa sổ Chrome riêng, người dùng tự đăng nhập. App chỉ kiểm tra cookie đăng nhập qua cổng debug nội bộ, không thấy mật khẩu.
-3. **Gemini API key.** Key phải kiểm tra chạy được mới được lưu. Mỗi lần mở app sẽ kiểm tra lại, key bị thu hồi thì phải setup lại.
+Agent đọc `AGENTS.md` và các file trong `.agent/workflows/`. Trang dự án trên web tự cập nhật theo tiến độ của agent.
 
-Setup xong, app tự mở trang **Hướng dẫn & checklist**. Checklist tự đánh dấu theo tiến độ thật. Nếu sau này bị đăng xuất hoặc key hỏng, app chặn tạo video và đưa người dùng về lại màn hình setup.
-
-Các mục trong web: Hướng dẫn & checklist · Tạo video mới · Dự án · Thư viện icon (kéo thả SVG/PNG..., copy mã SVG, copy link, tải về) · Tài khoản & API · Cài đặt.
-
-Web chỉ nghe trên 127.0.0.1, chặn Host lạ, và mọi lệnh ghi đều phải có header `X-GFA`, để trang web khác không gọi trộm được.
-
-Muốn ghép thành 1 file thì cài thêm ffmpeg: `winget install ffmpeg`.
-
-## Dùng với Antigravity
-
-1. Mở thư mục này trong Antigravity.
-2. Tự đăng nhập Google Flow trong trình duyệt của Antigravity (agent sẽ không đăng nhập hộ).
-3. Trong khung chat của agent, gõ **`/make-video`** (cả quy trình) hoặc **`/flow-render`** (chỉ phần render cho run đã duyệt).
-
-Agent đọc `AGENTS.md` và các file trong `.agent/workflows/`. Mọi trạng thái nằm trong `runs/<run_id>/state.json`, nên nếu agent dừng giữa chừng thì cứ gọi lại `/flow-render` là chạy tiếp.
-
-## Lệnh tay
-
+### Lệnh CLI
 | Lệnh | Việc |
 |---|---|
-| `python -m gfa new brief.yaml` | Viết + QC content, tạo run (`--auto-approve` để bỏ bước duyệt) |
-| `python -m gfa approve [run]` | Duyệt (`--force` sau khi sửa tay `script.json`) |
-| `python -m gfa next [run]` | Lấy cảnh cần render (JSON cho agent) |
+| `python -m gfa new brief.yaml` | Viết và QC kịch bản, tạo dự án (`--auto-approve` để bỏ bước duyệt) |
+| `python -m gfa approve [run]` | Duyệt (`--force` nếu QC chưa đạt) |
+| `python -m gfa next [run]` | Lấy cảnh cần render (JSON) |
 | `python -m gfa done 2 [run] --file latest` | Nhận video mới nhất trong Downloads cho cảnh 2 |
-| `python -m gfa fail 2 [run] --reason "..." [--new-prompt "..."]` | Báo lỗi, đưa cảnh về hàng chờ |
-| `python -m gfa qc-video [run]` | Gemini xem clip và chấm, clip lỗi thì đưa về render lại |
+| `python -m gfa fail 2 [run] --reason "..."` | Báo lỗi render |
+| `python -m gfa qc-video [run]` | Gemini chấm clip |
 | `python -m gfa status [run]` / `list` | Xem tiến độ |
-| `python -m gfa report [run] --merge` | Báo cáo + ghép `final.mp4` |
+| `python -m gfa report [run] --merge` | Báo cáo và ghép `final.mp4` |
 
-`[run]` bỏ trống thì mặc định lấy run mới nhất.
+`[run]` bỏ trống thì lấy dự án mới nhất.
 
-## Cấu trúc một run
+### Tuỳ chỉnh
+- Giọng văn, cách viết prompt cho Veo, tiêu chí QC: `gfa/prompts.py`.
+- Kiểm tra cứng không cần AI (số cảnh, độ dài prompt, từ cấm): hàm `hard_checks` trong `gfa/content.py`.
+- Ngưỡng điểm, số vòng sửa, số lần render lại: trang **Cài đặt** hoặc file `.env` (xem mẫu ở `.env.example`).
 
-```
-runs/20261130-180000-mot-ngay-cua-co-meo/
-  brief.yaml       script.json   script.md   qc_content.json
-  state.json       videos/scene_01_try1.mp4 ...
-  report.md        concat.txt    final.mp4
-```
+### Bảo mật
+Web chỉ nghe trên `127.0.0.1`, chặn Host lạ, và mọi lệnh ghi phải có header `X-GFA`, nên trang web khác không gọi trộm được app. Clip gửi lên Gemini để QC sẽ bị xoá ngay sau khi chấm.
 
-## Tuỳ chỉnh
-- Giọng văn, cách viết prompt, tiêu chí QC: sửa trong `gfa/prompts.py`.
-- Kiểm tra cứng không cần LLM (số cảnh, độ dài prompt, từ cấm): `hard_checks` trong `gfa/content.py`.
-- Ngưỡng điểm, số vòng sửa, số lần render lại: chỉnh trong `.env`.
-
-## Lưu ý
-- Dùng Gemini API ở gói free sẽ có giới hạn số request/phút. Code đã tự retry khi bị 429.
-- Tự động hoá giao diện web Flow có rủi ro: Google đổi giao diện thì agent phải tự thích nghi, và chạy dày có thể bị giới hạn. Nên dùng tài khoản phụ và làm tuần tự.
-- QC video upload clip lên Gemini File API. File sẽ bị xoá ngay sau khi chấm.
+</details>
