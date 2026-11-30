@@ -1,0 +1,8 @@
+google-genai>=1.0
+pydantic>=2
+pyyaml
+python-dotenv
+fastapi
+uvicorn
+python-multipart
+websocket-client

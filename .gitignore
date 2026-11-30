@@ -1,0 +1,8 @@
+.env
+runs/
+__pycache__/
+*.pyc
+browser-profile/
+browser-profile.json
+icons/
+.venv/

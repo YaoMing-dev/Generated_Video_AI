@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini Flow Studio</title>
+<style>
+:root{
+  --bg:#f6f7fa; --panel:#fff; --panel2:#f1f3f7; --text:#161922; --muted:#6a7080; --line:#e2e5ec;
+  --brand:#3f51d8; --brand-weak:#eceffd; --ok:#167a3e; --ok-weak:#e7f5ec; --warn:#a85d07; --warn-weak:#fbf1e2;
+  --err:#b42318; --err-weak:#fdecea; --info:#0b62a3; --info-weak:#e6f1fa;
+  --shadow:0 1px 2px rgba(16,24,40,.05); --r:12px;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0f1116; --panel:#161921; --panel2:#1e222c; --text:#e7e9ef; --muted:#959bab; --line:#2a2f3b;
+  --brand:#8d97ff; --brand-weak:#232850; --ok:#4ade80; --ok-weak:#14301e; --warn:#f5b84a; --warn-weak:#33270f;
+  --err:#f87171; --err-weak:#3a1616; --info:#5ab8f5; --info-weak:#0f2838; --shadow:none;
+}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--brand)} code{font:12.5px ui-monospace,Consolas,monospace;background:var(--panel2);padding:1px 5px;border-radius:5px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:22px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
+.logo{font-weight:700;font-size:15px;padding:0 10px 20px;letter-spacing:-.01em}
+.logo span{color:var(--brand)}
+.nav{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;color:var(--text);cursor:pointer;border:0;background:none;font:inherit;text-align:left;width:100%}
+.nav:hover{background:var(--panel2)} .nav.active{background:var(--brand-weak);color:var(--brand);font-weight:600}
+.nav .dot{margin-left:auto}
+.nav-sep{height:1px;background:var(--line);margin:10px 6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--line);display:inline-block;flex:none}
+.dot.ok{background:var(--ok)} .dot.bad{background:var(--err)}
+.side-foot{margin-top:auto;font-size:12px;color:var(--muted);padding:8px 10px}
+main{padding:30px 34px 64px;max-width:1080px;width:100%}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.01em} h2{font-size:15px;margin:0 0 12px} h3{font-size:14px;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px} .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:5px}
+.hint{font-weight:400;color:var(--muted);font-size:12px}
+input,textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:inherit}
+textarea{resize:vertical;min-height:70px} input:focus,textarea:focus,select:focus{outline:2px solid var(--brand-weak);border-color:var(--brand)}
+.field{margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--panel2)} .btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff} .btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--err)} .btn.sm{padding:5px 10px;font-size:13px} .btn.lg{padding:11px 20px;font-size:15px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap} .spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--panel2);color:var(--muted)}
+.pill.ok{background:var(--ok-weak);color:var(--ok)} .pill.warn{background:var(--warn-weak);color:var(--warn)}
+.pill.err{background:var(--err-weak);color:var(--err)} .pill.info{background:var(--info-weak);color:var(--info)}
+.status-box{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:10px;background:var(--panel2)}
+.meta{font-size:13px;color:var(--muted);margin:0 0 8px} .meta b{color:var(--text);font-weight:600}
+.banner{display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:10px;margin-bottom:16px;background:var(--warn-weak);color:var(--warn);font-weight:500}
+.banner.info{background:var(--info-weak);color:var(--info)} .banner.ok{background:var(--ok-weak);color:var(--ok)}
+.guide{background:var(--info-weak);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:14px}
+.guide ol,.guide ul{margin:6px 0 0;padding-left:18px}
+.cl{list-style:none;margin:0;padding:0}
+.cl li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.cl li:last-child{border-bottom:0}
+.box{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);flex:none;margin-top:1px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff}
+.cl li.done .box{background:var(--ok);border-color:var(--ok)}
+.cl li.done .t{color:var(--muted)}
+.cl .t{font-weight:600} .cl small{display:block;color:var(--muted);font-weight:400}
+.cl .act{margin-left:auto}
+table{width:100%;border-collapse:collapse} td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left} th{font-size:12px;color:var(--muted);font-weight:600}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--panel2)}
+.progress{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;min-width:80px} .progress i{display:block;height:100%;background:var(--ok)}
+.steps{display:flex;gap:6px;margin:4px 0 20px;flex-wrap:wrap}
+.step{flex:1;min-width:110px;padding:9px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.step b{display:block;color:var(--text);font-size:13px} .step.done{border-color:var(--ok);background:var(--ok-weak)} .step.cur{border-color:var(--brand);background:var(--brand-weak)}
+.scene{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);margin-bottom:12px;overflow:hidden}
+.scene-h{display:flex;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.num{width:28px;height:28px;border-radius:8px;background:var(--brand-weak);color:var(--brand);display:grid;place-items:center;font-weight:700;flex:none}
+.scene-b{display:grid;grid-template-columns:1fr 260px;gap:16px;padding:16px} .scene-b.novideo{grid-template-columns:1fr}
+.prompt{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;min-height:110px}
+video{width:100%;border-radius:8px;background:#000;max-height:420px}
+.scores{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.log{background:#0b0d12;color:#cfd3df;border-radius:8px;padding:12px 14px;font:12px/1.6 ui-monospace,Consolas,monospace;max-height:260px;overflow:auto;white-space:pre-wrap}
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}
+.toast{position:fixed;bottom:22px;right:22px;padding:11px 16px;border-radius:10px;background:var(--text);color:var(--bg);box-shadow:0 8px 30px rgba(0,0,0,.18);max-width:420px;z-index:50;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:none} .toast.err{background:var(--err);color:#fff}
+details summary{cursor:pointer;font-weight:600} details{padding:4px 0}
+.keyrow{display:flex;gap:8px} .keyrow input{flex:1}
+.wiz{min-height:100vh;display:grid;place-items:center;padding:30px 16px}
+.wiz-card{width:100%;max-width:620px}
+.wiz-steps{display:flex;gap:6px;margin-bottom:18px}
+.wiz-steps div{flex:1;height:4px;border-radius:99px;background:var(--line)}
+.wiz-steps div.done{background:var(--ok)} .wiz-steps div.cur{background:var(--brand)}
+.wiz-label{font-size:12px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.wiz h1{font-size:24px}
+.wiz .foot{display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}
+.ico{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 8px 8px;text-align:center}
+.ico .img{height:56px;display:grid;place-items:center;margin-bottom:6px;background:repeating-conic-gradient(var(--panel2) 0 25%,transparent 0 50%) 0 0/12px 12px;border-radius:6px}
+.ico img{max-width:44px;max-height:44px}
+.ico .n{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ico .acts{display:flex;gap:4px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+.ico .acts .btn{font-size:11px;padding:3px 7px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--muted)}
+.drop.over{border-color:var(--brand);background:var(--brand-weak);color:var(--brand)}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr} aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}
+  .logo{padding:6px 10px;width:100%} .nav{width:auto} .side-foot,.nav-sep{display:none}
+  main{padding:18px 16px} .grid2,.grid3,.scene-b{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let current = {view: "home", runId: null}, timer = null, setup = null, dirty = new Set(), watching = null, main;
+
+async function api(path, opts = {}) {
+  const o = {...opts, headers: {"X-GFA": "1", ...(opts.headers || {})}};
+  if (o.json !== undefined) { o.body = JSON.stringify(o.json); o.headers["Content-Type"] = "application/json"; delete o.json; }
+  const r = await fetch(path, o);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail || `Lỗi ${r.status}`);
+  return data;
+}
+function toast(msg, err = false) {
+  const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", err ? 6000 : 2600);
+}
+async function act(fn, okMsg) {
+  try { const r = await fn(); if (okMsg) toast(okMsg); return r; } catch (e) { toast(e.message, true); throw e; }
+}
+async function copy(text) { try { await navigator.clipboard.writeText(text); toast("Đã copy"); } catch { toast("Không copy được", true); } }
+function stopTimers() { clearInterval(timer); timer = null; }
+
+/* =====================================================================
+   SETUP WIZARD (bắt buộc): chỗ lưu -> đăng nhập Google -> API key
+   ===================================================================== */
+const WIZ = ["storage", "google", "key", "done"];
+const firstMissing = s => !s.storage ? "storage" : !s.google ? "google" : !s.key ? "key" : "done";
+
+async function showWizard(step) {
+  stopTimers();
+  setup = await api("/api/setup");
+  // không cho nhảy cóc: chỉ được về bước trước hoặc bước còn thiếu đầu tiên
+  const need = firstMissing(setup);
+  if (!step || WIZ.indexOf(step) > WIZ.indexOf(need)) step = need;
+  const idx = WIZ.indexOf(step);
+  $("#root").innerHTML = `<div class="wiz"><div class="wiz-card">
+    <div class="wiz-steps">${WIZ.slice(0, 3).map((_, i) => `<div class="${i < idx ? "done" : i === idx ? "cur" : ""}"></div>`).join("")}</div>
+    <div class="card" style="padding:28px" id="wiz"></div>
+    <p class="meta" style="text-align:center">Gemini Flow Studio · chạy nội bộ trên máy bạn</p></div></div>`;
+  ({storage: wizStorage, google: wizGoogle, key: wizKey, done: wizDone})[step]();
+}
+
+function wizStorage() {
+  $("#wiz").innerHTML = `
+    <div class="wiz-label">Bước 1 / 3</div>
+    <h1>Chọn nơi lưu dữ liệu</h1>
+    <p class="sub">Mọi thứ của app nằm trong thư mục này: kịch bản, video, thư viện icon và phiên đăng nhập Google. Nên chọn ổ còn nhiều dung lượng.</p>
+    <label>Thư mục lưu</label>
+    <div class="keyrow"><input id="dir" value="${esc(setup.data_dir || setup.default_data_dir)}">
+      <button class="btn" id="pick">Chọn thư mục...</button></div>
+    <p class="meta" style="margin-top:8px">Bên trong sẽ tạo các thư mục <code>runs</code>, <code>icons</code> và <code>browser-profile</code>.</p>
+    <div class="foot"><span class="spacer"></span><button class="btn primary lg" id="save">Lưu và tiếp tục</button></div>`;
+  $("#pick").onclick = async () => {
+    $("#pick").disabled = true; $("#pick").textContent = "Đang mở hộp thoại...";
+    try { const r = await api("/api/setup/pick-folder", {method: "POST"}); if (r.path) $("#dir").value = r.path; }
+    catch (e) { toast(e.message, true); }
+    $("#pick").disabled = false; $("#pick").textContent = "Chọn thư mục...";
+  };
+  $("#save").onclick = async () => {
+    $("#save").disabled = true;
+    try { await api("/api/setup/storage", {method: "POST", json: {path: $("#dir").value}}); toast("Đã lưu thư mục"); showWizard(); }
+    catch (e) { toast(e.message, true); $("#save").disabled = false; }
+  };
+}
+
+function wizGoogle() {
+  $("#wiz").innerHTML = `
+    <div class="wiz-label">Bước 2 / 3</div>
+    <h1>Đăng nhập tài khoản Google</h1>
+    <p class="sub">Cần tài khoản Google của bạn để dùng Google Flow tạo video. App mở một cửa sổ Chrome riêng, bạn tự đăng nhập trên trang của Google.</p>
+    <div class="status-box" id="gst"><span class="dot"></span><div>Đang kiểm tra...</div></div>
+    <div class="guide" style="margin-top:14px"><ul>
+      <li>App <b>không nhìn thấy và không lưu mật khẩu</b> của bạn.</li>
+      <li>Cửa sổ này tách biệt với Chrome bạn đang dùng hằng ngày.</li>
+      <li>Đăng nhập xong thì <b>để nguyên cửa sổ đó</b>, trang này sẽ tự chuyển sang bước tiếp theo.</li>
+    </ul></div>
+    <div class="foot"><button class="btn" onclick="showWizard('storage')">Quay lại</button><span class="spacer"></span>
+      <button class="btn" id="chk">Kiểm tra lại</button>
+      <button class="btn primary lg" id="login">Mở cửa sổ đăng nhập</button></div>`;
+  const check = async () => {
+    let s; try { s = await api("/api/setup"); } catch { return; }
+    const g = s.google_detail || {}, el = $("#gst");
+    if (!el) return stopTimers();
+    el.innerHTML = s.google
+      ? `<span class="dot ok"></span><div><b>Đã đăng nhập Google</b></div>`
+      : `<span class="dot ${g.running ? "" : "bad"}"></span><div><b>${g.running ? "Cửa sổ đang mở, chờ bạn đăng nhập..." : "Chưa đăng nhập"}</b>
+         <div class="meta" style="margin:0">${g.browser ? "" : "Không tìm thấy Chrome hoặc Edge trên máy. "}${g.running ? "" : "Bấm Mở cửa sổ đăng nhập để bắt đầu."}</div></div>`;
+    if (s.google) { stopTimers(); setTimeout(() => showWizard(), 900); }
+  };
+  $("#login").onclick = async () => { await act(() => api("/api/google/login", {method: "POST"}), "Đã mở cửa sổ đăng nhập"); check(); };
+  $("#chk").onclick = check;
+  check(); timer = setInterval(check, 3000);
+}
+
+function wizKey() {
+  $("#wiz").innerHTML = `
+    <div class="wiz-label">Bước 3 / 3</div>
+    <h1>Kết nối Gemini API key</h1>
+    <p class="sub">Gemini dùng key của bạn để viết kịch bản và chấm chất lượng. Key chỉ lưu trên máy này, trong file <code>.env</code> của app.</p>
+    <div class="guide"><b>Lấy key miễn phí:</b><ol>
+      <li>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</li>
+      <li>Bấm <b>Create API key</b> rồi copy key.</li>
+      <li>Dán vào ô dưới và bấm <b>Kiểm tra và lưu</b>. Key chỉ được lưu khi chạy được.</li></ol></div>
+    ${setup.has_key ? `<div class="banner">Key hiện tại (${esc(setup.key_masked)}) chưa được xác nhận là dùng được. Kiểm tra lại hoặc dán key mới.</div>` : ""}
+    <label>API key</label>
+    <div class="keyrow"><input id="key" type="password" placeholder="AIza..." autocomplete="off">
+      <button class="btn" onclick="const k=$('#key');k.type=k.type==='password'?'text':'password'">Hiện</button></div>
+    <p class="meta" id="kmsg" style="margin-top:8px"></p>
+    <div class="foot"><button class="btn" onclick="showWizard('google')">Quay lại</button><span class="spacer"></span>
+      ${setup.has_key ? `<button class="btn" id="re">Kiểm tra key cũ</button>` : ""}
+      <button class="btn primary lg" id="save">Kiểm tra và lưu</button></div>`;
+  const busy = (on, msg) => { $("#save").disabled = on; $("#kmsg").innerHTML = msg || ""; };
+  $("#save").onclick = async () => {
+    const k = $("#key").value.trim(); if (!k) return toast("Chưa dán key", true);
+    busy(true, "Đang kiểm tra key với Gemini...");
+    try { await api("/api/settings", {method: "POST", json: {api_key: k}}); toast("Key dùng được, đã lưu"); showWizard(); }
+    catch (e) { busy(false, `<span style="color:var(--err)">${esc(e.message)}</span>`); }
+  };
+  if ($("#re")) $("#re").onclick = async () => {
+    busy(true, "Đang kiểm tra...");
+    try { await api("/api/setup/recheck-key", {method: "POST"}); toast("Key dùng được"); showWizard(); }
+    catch (e) { busy(false, `<span style="color:var(--err)">${esc(e.message)}</span>`); }
+  };
+}
+
+function wizDone() {
+  $("#wiz").innerHTML = `
+    <div class="wiz-label">Hoàn tất</div>
+    <h1>Setup xong</h1>
+    <p class="sub">Đã có chỗ lưu, đăng nhập Google và API key dùng được. Tiếp theo là hướng dẫn và checklist để làm video đầu tiên.</p>
+    <ul class="cl">
+      <li class="done"><span class="box">✓</span><div class="t">Chỗ lưu dữ liệu<small>${esc(setup.data_dir)}</small></div></li>
+      <li class="done"><span class="box">✓</span><div class="t">Tài khoản Google<small>Đã đăng nhập</small></div></li>
+      <li class="done"><span class="box">✓</span><div class="t">Gemini API key<small>${esc(setup.key_masked)} · đã kiểm tra</small></div></li>
+    </ul>
+    <div class="foot"><span class="spacer"></span><button class="btn primary lg" id="go">Xem hướng dẫn</button></div>`;
+  $("#go").onclick = () => { try { localStorage.setItem("gfa_new", "1"); } catch {} history.replaceState(null, "", "#home"); startApp(); };
+}
+
+/* =====================================================================
+   APP SHELL
+   ===================================================================== */
+function startApp() {
+  $("#root").innerHTML = `<div class="app">
+    <aside>
+      <div class="logo">Gemini <span>Flow</span> Studio</div>
+      <button class="nav" data-view="home">Hướng dẫn & checklist</button>
+      <button class="nav" data-view="create">Tạo video mới</button>
+      <button class="nav" data-view="runs">Dự án</button>
+      <button class="nav" data-view="icons">Thư viện icon</button>
+      <div class="nav-sep"></div>
+      <button class="nav" data-view="account">Tài khoản & API <span class="dot" id="dot-acc"></span></button>
+      <button class="nav" data-view="settings">Cài đặt</button>
+      <div class="side-foot">Chạy nội bộ · 127.0.0.1</div>
+    </aside>
+    <main id="main"></main></div>`;
+  main = $("#main");
+  document.querySelectorAll(".nav").forEach(b => b.onclick = () => go(b.dataset.view));
+  const h = location.hash.slice(1);
+  if (h.startsWith("run/")) go("run", h.slice(4));
+  else go(["home", "create", "runs", "icons", "account", "settings"].includes(h) ? h : "home");
+}
+async function refreshSetup() {
+  try { setup = await api("/api/setup"); } catch { return setup; }
+  const d = $("#dot-acc"); if (d) d.className = "dot " + (setup.complete ? "ok" : "bad");
+  return setup;
+}
+function setupBanner() {
+  if (!setup || setup.complete) return "";
+  return `<div class="banner"><div>Chưa đủ điều kiện dùng: thiếu <b>${esc(setup.missing.join(", "))}</b>.</div><span class="spacer"></span>
+    <button class="btn sm" onclick="showWizard()">Hoàn tất setup</button></div>`;
+}
+function go(view, runId = null) {
+  current = {view, runId}; stopTimers(); dirty.clear(); watching = null;
+  document.querySelectorAll(".nav").forEach(b => b.classList.toggle("active", b.dataset.view === (view === "run" ? "runs" : view)));
+  history.replaceState(null, "", "#" + (runId ? `run/${runId}` : view));
+  ({home: viewHome, create: viewCreate, runs: viewRuns, run: viewRun, icons: viewIcons, account: viewAccount, settings: viewSettings})[view]();
+}
+
+/* ---------------- Hướng dẫn & checklist ---------------- */
+async function viewHome() {
+  await refreshSetup();
+  let runs = []; try { runs = await api("/api/runs"); } catch {}
+  let isNew = false; try { isNew = localStorage.getItem("gfa_new") === "1"; localStorage.removeItem("gfa_new"); } catch {}
+  const s = setup, any = f => runs.some(f);
+  const setupItems = [
+    [s.storage, "Chọn chỗ lưu dữ liệu", s.data_dir || "Chưa chọn", "storage"],
+    [s.google, "Đăng nhập tài khoản Google", s.google ? "Đã đăng nhập" : "Cần để dùng Google Flow", "google"],
+    [s.key, "Kết nối Gemini API key và kiểm tra", s.key ? s.key_masked + " · dùng được" : "Chưa có hoặc chưa kiểm tra", "key"],
+  ];
+  const useItems = [
+    [runs.length > 0, "Tạo kịch bản đầu tiên", "Vào Tạo video mới, điền chủ đề, bấm Viết kịch bản", "create"],
+    [any(r => r.approved), "Đọc và duyệt kịch bản", "Mở dự án, xem các cảnh và điểm QC, sửa prompt nếu cần rồi bấm Duyệt", "runs"],
+    [any(r => r.rendered > 0 || r.done > 0), "Render cảnh đầu tiên trên Flow", "Bấm Bắt đầu render, dán prompt vào Flow, tải MP4 về rồi bấm Lấy video vừa tải", "runs"],
+    [any(r => r.done > 0), "Chạy QC video", "Bấm Gemini QC video. Clip lỗi sẽ quay lại hàng chờ với prompt đã sửa", "runs"],
+    [any(r => r.has_final), "Ghép thành video hoàn chỉnh", "Khi mọi cảnh đạt, bấm Ghép video (cần cài ffmpeg)", "runs"],
+  ];
+  const all = [...setupItems, ...useItems], doneCount = all.filter(x => x[0]).length;
+  const li = ([ok, t, sub, target], isSetup) => `<li class="${ok ? "done" : ""}"><span class="box">${ok ? "✓" : ""}</span>
+    <div class="t">${esc(t)}<small>${esc(sub)}</small></div>
+    ${ok ? "" : `<button class="btn sm act" onclick="${isSetup ? `showWizard('${target}')` : `go('${target}')`}">Làm ngay</button>`}</li>`;
+
+  main.innerHTML = `
+    ${isNew ? `<div class="banner ok">Setup hoàn tất. Làm theo checklist bên dưới để ra video đầu tiên.</div>` : ""}
+    ${setupBanner()}
+    <h1>Hướng dẫn & checklist</h1>
+    <p class="sub">Toàn bộ quy trình từ ý tưởng tới video. Checklist tự đánh dấu khi bạn làm xong từng bước.</p>
+    <div class="card"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Tiến độ</h2><span class="spacer"></span><b>${doneCount}/${all.length}</b></div>
+      <div class="progress"><i style="width:${100 * doneCount / all.length}%"></i></div></div>
+    <div class="grid2">
+      <div class="card"><h2>1. Setup</h2><ul class="cl">${setupItems.map(x => li(x, true)).join("")}</ul></div>
+      <div class="card"><h2>2. Làm video</h2><ul class="cl">${useItems.map(x => li(x, false)).join("")}</ul></div>
+    </div>
+    <div class="card"><h2>Quy trình hoạt động</h2>
+      <ol style="margin:0;padding-left:18px">
+        <li><b>Brief:</b> bạn nhập chủ đề, khán giả, phong cách, nhân vật.</li>
+        <li><b>Gemini viết kịch bản:</b> chia cảnh khoảng 8 giây, mỗi cảnh có lời thoại và prompt tiếng Anh cho Veo.</li>
+        <li><b>QC tự động:</b> Gemini chấm 7 tiêu chí (hook, đúng brief, prompt đủ ý, 1 cảnh mỗi prompt, nhất quán nhân vật, an toàn, mạch truyện). Không đạt thì tự sửa, tối đa 3 vòng.</li>
+        <li><b>Bạn duyệt:</b> xem lại và sửa prompt trước khi tốn credit Flow.</li>
+        <li><b>Render trên Flow:</b> bấm tay theo từng cảnh, hoặc để agent Antigravity tự làm bằng lệnh <code>/flow-render</code>. Trang dự án tự cập nhật.</li>
+        <li><b>QC video:</b> Gemini xem từng clip, clip lỗi được đưa về render lại với prompt đã sửa.</li>
+        <li><b>Xuất:</b> ghép các clip thành <code>final.mp4</code>, kèm caption và hashtag.</li>
+      </ol></div>
+    <div class="card"><h2>Câu hỏi thường gặp</h2>
+      <details><summary>Cửa sổ Chrome đăng nhập là gì?</summary><p class="meta">Đó là một Chrome riêng của app, profile lưu trong <code>${esc(s.data_dir)}\\browser-profile</code>. App chỉ kiểm tra bạn đã đăng nhập hay chưa, không đọc mật khẩu. Muốn đổi tài khoản thì vào Tài khoản & API.</p></details>
+      <details><summary>Có tốn tiền không?</summary><p class="meta">Gemini API có gói free (giới hạn số request mỗi phút). Flow dùng credit trong tài khoản Google của bạn. App không tự mua credit.</p></details>
+      <details><summary>Video tải về nằm ở đâu?</summary><p class="meta">Chrome tải về thư mục Downloads. Khi bấm Lấy video vừa tải, app chuyển file vào <code>${esc(s.data_dir)}\\runs\\&lt;dự án&gt;\\videos</code>.</p></details>
+      <details><summary>Ghép video báo thiếu ffmpeg?</summary><p class="meta">Mở PowerShell, chạy <code>winget install ffmpeg</code>, rồi tắt và mở lại app.</p></details>
+      <details><summary>Thư viện icon dùng để làm gì?</summary><p class="meta">Là kho icon dùng chung để lấy ra khi dựng video hoặc làm thumbnail. Thêm file vào đó rồi copy mã SVG, copy link hoặc tải về khi cần.</p></details>
+    </div>`;
+}
+
+/* ---------------- Tạo video ---------------- */
+async function viewCreate() {
+  await refreshSetup();
+  const ok = setup?.complete;
+  main.innerHTML = `${setupBanner()}
+    <h1>Tạo video mới</h1>
+    <p class="sub">Điền brief. Gemini sẽ viết kịch bản và tự kiểm tra chất lượng, bạn duyệt xong mới render trên Flow.</p>
+    <form class="card" id="f">
+      <div class="field"><label>Chủ đề video *</label>
+        <input name="topic" required placeholder="VD: Một ngày của cô mèo cam làm barista ở quán cà phê Hà Nội"></div>
+      <div class="grid2">
+        <div class="field"><label>Mục tiêu</label><input name="goal" value="Video giải trí, kéo follow"></div>
+        <div class="field"><label>Khán giả</label><input name="audience" value="Người xem mạng xã hội Việt Nam"></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label>Nền tảng</label><select name="platform"><option>TikTok</option><option>Reels</option><option>YouTube Shorts</option><option>YouTube</option></select></div>
+        <div class="field"><label>Tỉ lệ khung</label><select name="aspect_ratio"><option value="9:16">9:16 · dọc</option><option value="16:9">16:9 · ngang</option></select></div>
+        <div class="field"><label>Ngôn ngữ thoại</label><select name="language"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label>Tổng thời lượng <span class="hint">(giây)</span></label><input name="duration_seconds" type="number" min="8" max="120" value="24"></div>
+        <div class="field"><label>Mỗi cảnh <span class="hint">(giây, Veo ~8s)</span></label><input name="scene_seconds" type="number" min="4" max="8" value="8"></div>
+        <div class="field"><label>Số cảnh</label><input id="scnt" disabled></div>
+      </div>
+      <div class="field"><label>Phong cách hình ảnh</label><input name="style" value="cinematic, ánh sáng tự nhiên, màu phim ấm"></div>
+      <div class="field"><label>Nhân vật <span class="hint">mỗi dòng 1 nhân vật, mô tả ngoại hình cố định để giữ nhất quán giữa các cảnh</span></label>
+        <textarea name="characters" placeholder="Mèo cam mập, mắt xanh lá, đeo tạp dề nâu nhỏ viền trắng"></textarea></div>
+      <div class="grid2">
+        <div class="field"><label>Bắt buộc có <span class="hint">mỗi dòng 1 ý</span></label><textarea name="must_include"></textarea></div>
+        <div class="field"><label>Tránh <span class="hint">mỗi dòng 1 ý</span></label><textarea name="avoid">logo
+thương hiệu</textarea></div>
+      </div>
+      <div class="field"><label>Ghi chú thêm</label><textarea name="notes" placeholder="VD: Kết thúc bằng câu kêu gọi follow"></textarea></div>
+      <div class="row">
+        <label class="row" style="font-weight:500;margin:0"><input type="checkbox" name="auto_approve" style="width:auto"> Tự duyệt nếu QC đạt</label>
+        <span class="spacer"></span>
+        <button class="btn primary" ${ok ? "" : "disabled title='Cần hoàn tất setup'"}>Viết kịch bản</button>
+      </div>
+    </form>
+    <div id="joblog"></div>`;
+  const f = $("#f");
+  const upd = () => $("#scnt").value = Math.max(1, Math.round((+f.duration_seconds.value || 8) / (+f.scene_seconds.value || 8)));
+  f.duration_seconds.oninput = f.scene_seconds.oninput = upd; upd();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const lines = n => f[n].value.split("\n").map(x => x.trim()).filter(Boolean);
+    const brief = {topic: f.topic.value, goal: f.goal.value, audience: f.audience.value, platform: f.platform.value,
+      aspect_ratio: f.aspect_ratio.value, language: f.language.value, duration_seconds: +f.duration_seconds.value,
+      scene_seconds: +f.scene_seconds.value, style: f.style.value, characters: lines("characters"),
+      must_include: lines("must_include"), avoid: lines("avoid"), notes: f.notes.value};
+    const btn = f.querySelector(".btn.primary"), reset = () => { btn.disabled = false; btn.textContent = "Viết kịch bản"; };
+    btn.disabled = true; btn.textContent = "Đang viết...";
+    try {
+      const job = await act(() => api("/api/runs", {method: "POST", json: {brief, auto_approve: f.auto_approve.checked}}));
+      watchJob(job.id, "#joblog", j => j.status === "done" ? go("run", j.result.run_id) : reset());
+    } catch { reset(); }
+  };
+}
+
+function watchJob(id, sel, onEnd) {
+  const tick = async () => {
+    let j; try { j = await api(`/api/jobs/${id}`); } catch { return; }
+    const box = $(sel);
+    if (box) {
+      box.innerHTML = `<div class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">Tiến trình</h2>
+        <span class="pill ${j.status === "done" ? "ok" : j.status === "error" ? "err" : "info"}">${{running: "Đang chạy", done: "Xong", error: "Lỗi"}[j.status]}</span></div>
+        <div class="log">${esc(j.logs.join("\n") || "Đang khởi động...")}</div></div>`;
+      const lg = box.querySelector(".log"); lg.scrollTop = lg.scrollHeight;
+    }
+    if (j.status === "running") setTimeout(tick, 1200); else onEnd && onEnd(j);
+  };
+  tick();
+}
+
+/* ---------------- Dự án ---------------- */
+async function viewRuns() {
+  const rows = await act(() => api("/api/runs"));
+  main.innerHTML = `<div class="row"><div><h1>Dự án</h1><p class="sub">Tất cả các lần tạo video. Bấm vào một dòng để mở.</p></div>
+    <span class="spacer"></span><button class="btn primary" onclick="go('create')">Tạo mới</button></div>
+    <div class="card" style="padding:6px 12px">${rows.length ? `<table><tr><th>Tiêu đề</th><th>Trạng thái</th><th>Tiến độ</th><th>Mã</th></tr>
+    ${rows.map(r => `<tr class="click" onclick="go('run','${esc(r.run_id)}')">
+      <td><b>${esc(r.title)}</b></td>
+      <td>${!r.approved ? `<span class="pill warn">Chờ duyệt</span>` : r.done === r.total ? `<span class="pill ok">Hoàn thành</span>` : `<span class="pill info">Đang render</span>`}
+          ${r.failed ? `<span class="pill err">${r.failed} lỗi</span>` : ""}</td>
+      <td><div class="row"><div class="progress" style="flex:1"><i style="width:${100 * r.done / r.total}%"></i></div><small>${r.done}/${r.total}</small></div></td>
+      <td><small style="color:var(--muted)">${esc(r.run_id)}</small></td></tr>`).join("")}</table>`
+    : `<div class="empty">Chưa có dự án nào.<br><br><button class="btn primary" onclick="go('create')">Tạo video đầu tiên</button></div>`}</div>`;
+}
+
+const ST = {pending: ["Chờ render", ""], rendering: ["Đang render", "info"], rendered: ["Chờ QC video", "warn"], done: ["Đạt", "ok"], failed: ["Thất bại", "err"]};
+
+async function viewRun() {
+  const id = current.runId;
+  const load = async () => {
+    if (current.runId !== id || dirty.size || document.activeElement?.tagName === "TEXTAREA") return;
+    let d; try { d = await api(`/api/runs/${id}`); } catch (e) { main.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    renderRun(d);
+  };
+  await load();
+  timer = setInterval(load, 4000);  // tự cập nhật khi agent Antigravity đang làm
+}
+
+function renderRun(d) {
+  const st = d.state, sc = d.script, scenes = st.scenes;
+  const cnt = k => scenes.filter(s => s.status === k).length;
+  const allDone = cnt("done") === scenes.length;
+  const stepIdx = !st.approved ? 1 : allDone ? 4 : cnt("rendered") ? 3 : 2;
+  const steps = [["Kịch bản", st.content_qc_passed ? "QC đạt" : "QC chưa đạt"], ["Duyệt", st.approved ? "Đã duyệt" : "Chờ bạn"],
+    ["Render", `${scenes.length - cnt("pending") - cnt("rendering")}/${scenes.length} cảnh`], ["QC video", `${cnt("done")} đạt`], ["Xuất", d.has_final ? "Đã ghép" : "—"]];
+  const meta = Object.fromEntries(sc.scenes.map(s => [s.id, s]));
+  const running = d.jobs.find(j => j.status === "running");
+  const scroll = window.scrollY;
+
+  main.innerHTML = `
+    <button class="btn sm" onclick="go('runs')">← Dự án</button>
+    <h1 style="margin-top:14px">${esc(sc.title)}</h1>
+    <p class="sub">${esc(sc.logline)}</p>
+    <div class="steps">${steps.map(([t, s], i) => `<div class="step ${i < stepIdx || (i === 4 && d.has_final) ? "done" : i === stepIdx ? "cur" : ""}"><b>${i + 1}. ${t}</b>${esc(s)}</div>`).join("")}</div>
+    ${!st.approved ? `<div class="card" style="border-color:var(--warn)"><div class="row">
+      <div><h2 style="margin:0">Duyệt kịch bản trước khi render</h2>
+      <p class="meta" style="margin:4px 0 0">${st.content_qc_passed ? "QC tự động đã đạt. Đọc lại các cảnh bên dưới, có thể sửa prompt trước khi duyệt." : "QC chưa đạt sau số vòng tối đa. Sửa prompt rồi duyệt bắt buộc, hoặc tạo lại."}</p></div>
+      <span class="spacer"></span>
+      <button class="btn primary" onclick="approve(${!st.content_qc_passed})">${st.content_qc_passed ? "Duyệt và bắt đầu render" : "Duyệt bắt buộc"}</button></div></div>` : ""}
+    ${st.approved ? `<div class="guide"><b>Cách render:</b> bấm <b>Bắt đầu render</b> ở từng cảnh. App sẽ copy prompt và mở Flow trong cửa sổ Google của app.
+      Trên Flow chọn Text to Video, dán prompt, bấm Generate, tải MP4 về rồi bấm <b>Lấy video vừa tải</b>.
+      Nếu dùng agent Antigravity (<code>/flow-render</code>) thì trang này sẽ tự cập nhật theo.</div>` : ""}
+    <div class="card"><div class="row">
+      <span class="pill">${cnt("pending")} chờ</span><span class="pill info">${cnt("rendering")} đang render</span>
+      <span class="pill warn">${cnt("rendered")} chờ QC</span><span class="pill ok">${cnt("done")} đạt</span>${cnt("failed") ? `<span class="pill err">${cnt("failed")} lỗi</span>` : ""}
+      <span class="spacer"></span>
+      <button class="btn" ${cnt("rendered") && !running ? "" : "disabled"} onclick="qcVideo()">Gemini QC video (${cnt("rendered")})</button>
+      <button class="btn" onclick="doReport(false)">Báo cáo</button>
+      <button class="btn primary" ${allDone ? "" : "disabled title='Cần tất cả cảnh đạt'"} onclick="doReport(true)">Ghép video</button>
+      ${d.has_final ? `<a class="btn" href="/api/runs/${esc(st.run_id)}/final">Tải final.mp4</a>` : ""}
+    </div></div>
+    <div id="joblog"></div>
+    ${scenes.map(s => sceneCard(st, s, meta[s.id] || {})).join("")}
+    <div class="card"><details><summary>Kết quả QC kịch bản (${d.qc_content.length} vòng)</summary>
+      ${d.qc_content.map((r, i) => `<h3 style="margin-top:14px">Vòng ${i + 1}</h3><div class="scores">${r.items.map(it =>
+        `<span class="pill ${it.score >= 4 ? "ok" : it.score >= 3 ? "warn" : "err"}" title="${esc(it.comment)}">${esc(it.criterion)} ${it.score}/5</span>`).join("")}</div>
+        ${r.scene_issues.length ? `<ul>${r.scene_issues.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<p class="meta">${esc(r.fix_instructions)}</p>`).join("")}
+    </details></div>
+    <div class="card"><details><summary>Nhân vật, caption, hashtag</summary>
+      <p><b>Nhân vật:</b> ${esc(sc.character_bible)}</p><p><b>Caption:</b> ${esc(sc.caption)}</p><p>${esc(sc.hashtags.join(" "))}</p>
+      <button class="btn sm" id="cpcap">Copy caption</button></details></div>`;
+  $("#cpcap").onclick = () => copy(sc.caption + "\n" + sc.hashtags.join(" "));
+  window.scrollTo(0, scroll);
+  if (running && watching !== running.id) { watching = running.id; watchJob(running.id, "#joblog", () => { watching = null; viewRun(); }); }
+}
+
+function sceneCard(st, s, meta) {
+  const [label, cls] = ST[s.status];
+  const hasVideo = !!s.video_file, canEdit = ["pending", "failed"].includes(s.status), q = s.qc;
+  const btns = {
+    pending: st.approved ? `<button class="btn primary sm" onclick="startScene(${s.id})">Bắt đầu render</button>` : "",
+    rendering: `<button class="btn sm" onclick="copy($('#p-${s.id}').value)">Copy prompt</button>
+      <button class="btn sm" onclick="openFlow()">Mở Flow</button>
+      <button class="btn primary sm" onclick="importLatest(${s.id})">Lấy video vừa tải</button>
+      <label class="btn sm" style="margin:0">Chọn file<input type="file" accept="video/*" hidden onchange="upload(${s.id}, this)"></label>
+      <button class="btn danger sm" onclick="failScene(${s.id})">Báo lỗi</button>`,
+    rendered: `<button class="btn sm" onclick="accept(${s.id})">Duyệt tay</button><button class="btn sm" onclick="resetScene(${s.id})">Render lại</button>`,
+    done: `<button class="btn sm" onclick="resetScene(${s.id})">Render lại</button>`,
+    failed: `<button class="btn primary sm" onclick="resetScene(${s.id})">Thử lại</button>`,
+  }[s.status];
+  return `<div class="scene">
+    <div class="scene-h"><div class="num">${s.id}</div>
+      <div><b>${esc(meta.purpose || "Cảnh " + s.id)}</b><div class="meta" style="margin:0">Lần thử: ${s.attempts}</div></div>
+      <span class="pill ${cls}">${label}</span><span class="spacer"></span><div class="row">${btns}</div></div>
+    <div class="scene-b ${hasVideo ? "" : "novideo"}"><div>
+      ${meta.narration ? `<p class="meta"><b>Lời thoại:</b> ${esc(meta.narration)}</p>` : ""}
+      ${meta.on_screen_text ? `<p class="meta"><b>Chữ trên màn hình</b> (chèn khi dựng): ${esc(meta.on_screen_text)}</p>` : ""}
+      ${s.last_error ? `<p class="meta" style="color:var(--err)">${esc(s.last_error)}</p>` : ""}
+      <label>Prompt cho Flow ${canEdit ? `<span class="hint">· sửa được</span>` : ""}</label>
+      <textarea class="prompt" id="p-${s.id}" ${canEdit ? `oninput="dirty.add(${s.id})"` : "readonly"}>${esc(s.prompt)}</textarea>
+      ${canEdit ? `<div class="row" style="margin-top:8px"><button class="btn sm" onclick="savePrompt(${s.id})">Lưu prompt</button></div>` : ""}
+      ${q ? `<div class="scores"><span class="pill ${q.matches_prompt >= 4 ? "ok" : "err"}">Khớp prompt ${q.matches_prompt}/5</span>
+        <span class="pill ${q.visual_quality >= 4 ? "ok" : "err"}">Chất lượng ${q.visual_quality}/5</span>
+        <span class="pill ${q.character_consistency >= 4 ? "ok" : "err"}">Nhất quán ${q.character_consistency}/5</span></div>
+        ${q.artifacts.length ? `<p class="meta">Lỗi: ${esc(q.artifacts.join("; "))}</p>` : ""}${q.comment ? `<p class="meta">${esc(q.comment)}</p>` : ""}` : ""}
+    </div>
+    ${hasVideo ? `<div><video src="/api/runs/${esc(st.run_id)}/scenes/${s.id}/video?v=${encodeURIComponent(s.video_file)}" controls preload="metadata"></video></div>` : ""}
+    </div></div>`;
+}
+
+const R = () => `/api/runs/${current.runId}`;
+async function approve(force) { await act(() => api(`${R()}/approve`, {method: "POST", json: {force}}), "Đã duyệt"); viewRun(); }
+async function savePrompt(id) { await act(() => api(`${R()}/scenes/${id}/prompt`, {method: "PUT", json: {prompt: $(`#p-${id}`).value}}), "Đã lưu prompt"); dirty.delete(id); }
+async function startScene(id) {
+  try { await navigator.clipboard.writeText($(`#p-${id}`).value); } catch {}
+  await act(() => api(`${R()}/scenes/${id}/start`, {method: "POST"}), "Đã copy prompt và mở Flow, dán vào ô nhập trên Flow");
+  viewRun();
+}
+async function openFlow() { await act(() => api("/api/google/open-flow", {method: "POST"}), "Đang mở Flow"); }
+async function importLatest(id) { await act(() => api(`${R()}/scenes/${id}/import-latest`, {method: "POST"}), "Đã nhận video"); viewRun(); }
+async function upload(id, input) {
+  const fd = new FormData(); fd.append("file", input.files[0]);
+  await act(() => api(`${R()}/scenes/${id}/upload`, {method: "POST", body: fd}), "Đã tải video lên"); viewRun();
+}
+async function failScene(id) {
+  const reason = prompt("Lý do lỗi? (VD: prompt bị chặn, lỗi server)", "Lỗi khi render"); if (reason === null) return;
+  await act(() => api(`${R()}/scenes/${id}/fail`, {method: "POST", json: {reason}}), "Đã ghi nhận"); viewRun();
+}
+async function resetScene(id) { await act(() => api(`${R()}/scenes/${id}/reset`, {method: "POST"}), "Đã đưa về hàng chờ"); viewRun(); }
+async function accept(id) { await act(() => api(`${R()}/scenes/${id}/accept`, {method: "POST"}), "Đã duyệt clip"); viewRun(); }
+async function qcVideo() {
+  const j = await act(() => api(`${R()}/qc-video`, {method: "POST"}));
+  watching = j.id; watchJob(j.id, "#joblog", () => { watching = null; viewRun(); });
+}
+async function doReport(merge) {
+  const r = await act(() => api(`${R()}/report?merge=${merge}`, {method: "POST"}), merge ? "Đã ghép video" : "Đã tạo báo cáo");
+  if (merge) viewRun(); else $("#joblog").innerHTML = `<div class="card"><h2>Báo cáo</h2><div class="log">${esc(r.markdown)}</div></div>`;
+}
+
+/* ---------------- Thư viện icon ---------------- */
+let iconFilter = "";
+async function viewIcons() {
+  if (!setup) await refreshSetup();
+  const items = await act(() => api("/api/icons"));
+  main.innerHTML = `
+    <h1>Thư viện icon</h1><p class="sub">Kho icon dùng chung. Thêm icon vào đây để lấy ra khi cần: copy mã SVG, copy link hoặc tải file về.</p>
+    <div class="card">
+      <div class="drop" id="drop">Kéo thả file icon vào đây, hoặc <label class="btn sm" style="display:inline-flex;margin:0 4px">chọn file<input type="file" id="ifile" multiple accept=".svg,.png,.webp,.jpg,.jpeg,.gif,.ico" hidden></label>
+        <div class="meta" style="margin:6px 0 0">Nhận SVG, PNG, WebP, JPG, GIF, ICO · tối đa 2MB mỗi file · lưu tại <code>${esc(setup?.data_dir || "")}\\icons</code></div></div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:14px"><input id="q" placeholder="Tìm icon theo tên..." value="${esc(iconFilter)}" style="max-width:320px">
+        <span class="spacer"></span><span class="meta" style="margin:0">${items.length} icon</span></div>
+      <div id="grid"></div>
+    </div>`;
+  const draw = () => {
+    const q = iconFilter.toLowerCase(), list = items.filter(i => i.name.toLowerCase().includes(q));
+    $("#grid").innerHTML = !items.length
+      ? `<div class="empty">Thư viện đang trống.<br>Kéo thả file vào khung phía trên để thêm icon.</div>`
+      : !list.length ? `<div class="empty">Không có icon nào khớp "${esc(iconFilter)}"</div>`
+      : `<div class="icons">${list.map(i => `<div class="ico" data-name="${esc(i.name)}">
+          <div class="img"><img src="/api/icons/${encodeURIComponent(i.name)}" alt="${esc(i.stem)}" loading="lazy"></div>
+          <div class="n" title="${esc(i.name)}">${esc(i.stem)}</div>
+          <div class="meta" style="margin:0;font-size:11px">${esc(i.ext.toUpperCase())} · ${(i.size / 1024).toFixed(1)}KB</div>
+          <div class="acts">
+            ${i.ext === "svg" ? `<button class="btn" data-a="svg">SVG</button>` : ""}
+            <button class="btn" data-a="link">Link</button>
+            <a class="btn" href="/api/icons/${encodeURIComponent(i.name)}?download=true">Tải</a>
+            <button class="btn danger" data-a="del">Xoá</button>
+          </div></div>`).join("")}</div>`;
+  };
+  draw();
+  $("#grid").onclick = async e => {
+    const b = e.target.closest("button[data-a]"); if (!b) return;
+    const name = b.closest(".ico").dataset.name, url = `/api/icons/${encodeURIComponent(name)}`;
+    if (b.dataset.a === "svg") copy(await (await fetch(url)).text());
+    if (b.dataset.a === "link") copy(location.origin + url);
+    if (b.dataset.a === "del") {
+      if (!confirm(`Xoá icon "${name}" khỏi thư viện? File sẽ bị xoá khỏi ổ đĩa.`)) return;
+      await act(() => api(url, {method: "DELETE"}), "Đã xoá"); viewIcons();
+    }
+  };
+  $("#q").oninput = e => { iconFilter = e.target.value; draw(); };
+  const send = async files => {
+    if (!files.length) return;
+    const fd = new FormData(); [...files].forEach(f => fd.append("files", f));
+    const r = await act(() => api("/api/icons", {method: "POST", body: fd}));
+    toast(`Đã thêm ${r.saved.length} icon`); viewIcons();
+  };
+  $("#ifile").onchange = e => send(e.target.files);
+  const drop = $("#drop");
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); send(e.dataTransfer.files); };
+}
+
+/* ---------------- Tài khoản & API ---------------- */
+async function viewAccount() {
+  await refreshSetup();
+  const s = setup;
+  main.innerHTML = `<h1>Tài khoản & API</h1>
+    <p class="sub">Tài khoản Google và Gemini API key của bạn. Cả hai đều bắt buộc.</p>
+    <div class="card"><h2>Tài khoản Google</h2>
+      <div class="status-box" id="gst"><span class="dot"></span><div>Đang kiểm tra...</div></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" onclick="gAct('login','Đã mở cửa sổ đăng nhập')">Đăng nhập Google</button>
+        <button class="btn" onclick="gAct('open-flow','Đang mở Flow')">Mở Google Flow</button>
+        <button class="btn" onclick="gCheck(true)">Kiểm tra lại</button><span class="spacer"></span>
+        <button class="btn" onclick="gAct('logout','Đang đăng xuất trong cửa sổ app')">Đăng xuất</button>
+        <button class="btn danger" onclick="gReset()">Xoá phiên</button></div>
+      <p class="meta" style="margin-top:12px">Cửa sổ đăng nhập là một Chrome riêng của app, profile tại <code>${esc(s.data_dir)}\\browser-profile</code>. App không thấy mật khẩu. Muốn đổi tài khoản thì bấm Đăng xuất rồi đăng nhập lại. Nếu Google báo "trình duyệt không an toàn", đổi sang Edge trong Cài đặt.</p></div>
+    <div class="card"><h2>Gemini API key</h2>
+      <div class="status-box" style="margin-bottom:14px"><span class="dot ${s.key ? "ok" : "bad"}"></span>
+        <div><b>${s.key ? "Key dùng được" : s.has_key ? "Key chưa được xác nhận" : "Chưa có key"}</b><div class="meta" style="margin:0">${s.has_key ? esc(s.key_masked) : "Cần để Gemini viết kịch bản và QC"}</div></div>
+        <span class="spacer"></span>${s.has_key ? `<button class="btn sm" id="re">Kiểm tra lại</button>` : ""}</div>
+      <div class="guide">Lấy key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Key chỉ được lưu sau khi kiểm tra chạy được.</div>
+      <label>${s.has_key ? "Thay key mới" : "Dán API key"}</label>
+      <div class="keyrow"><input id="key" type="password" placeholder="AIza..." autocomplete="off">
+        <button class="btn" onclick="const k=$('#key');k.type=k.type==='password'?'text':'password'">Hiện</button>
+        <button class="btn primary" id="savek">Kiểm tra và lưu</button></div>
+      <p class="meta" id="kmsg" style="margin-top:8px"></p>
+      ${s.has_key ? `<button class="btn danger sm" id="rmk">Gỡ key khỏi máy</button>` : ""}</div>`;
+  const msg = h => $("#kmsg").innerHTML = h;
+  $("#savek").onclick = async () => {
+    const k = $("#key").value.trim(); if (!k) return toast("Chưa dán key", true);
+    msg("Đang kiểm tra key với Gemini...");
+    try { await api("/api/settings", {method: "POST", json: {api_key: k}}); toast("Key dùng được, đã lưu"); viewAccount(); }
+    catch (e) { msg(`<span style="color:var(--err)">${esc(e.message)}</span>`); }
+  };
+  if ($("#re")) $("#re").onclick = async () => {
+    msg("Đang kiểm tra...");
+    try { const r = await api("/api/setup/recheck-key", {method: "POST"}); toast(`Key dùng được · ${r.models.length} model`); viewAccount(); }
+    catch (e) { msg(`<span style="color:var(--err)">${esc(e.message)}</span>`); refreshSetup(); }
+  };
+  if ($("#rmk")) $("#rmk").onclick = async () => {
+    if (!confirm("Gỡ API key khỏi máy này? App sẽ yêu cầu setup lại key.")) return;
+    await act(() => api("/api/settings/key", {method: "DELETE"}), "Đã gỡ key"); showWizard();
+  };
+  gCheck(); timer = setInterval(() => gCheck(false), 4000);
+}
+async function gCheck(show) {
+  let g; try { g = await api("/api/google/status"); } catch { return; }
+  const el = $("#gst"); if (!el) return;
+  const title = g.logged_in ? "Đã đăng nhập Google" : g.running ? "Cửa sổ đang mở, chờ bạn đăng nhập..." : "Chưa đăng nhập";
+  el.innerHTML = `<span class="dot ${g.logged_in ? "ok" : g.running ? "" : "bad"}"></span><div><b>${title}</b>
+    <div class="meta" style="margin:0">Cửa sổ Chrome của app: ${g.running ? "đang mở" : "đang đóng"}${g.checked_at ? ` · kiểm tra lúc ${esc(g.checked_at)}` : ""}
+    ${g.browser ? "" : ` · <span style="color:var(--err)">Không tìm thấy Chrome/Edge</span>`}</div></div>`;
+  if (show) toast(title);
+  refreshSetup();
+}
+async function gAct(what, msg) { await act(() => api(`/api/google/${what}`, {method: "POST"}), msg); setTimeout(() => gCheck(false), 1500); }
+async function gReset() {
+  if (!confirm("Xoá toàn bộ phiên đăng nhập trong cửa sổ của app? Chrome chính của bạn không bị ảnh hưởng. Sau đó cần đăng nhập lại.")) return;
+  await act(() => api("/api/google/reset", {method: "POST"}), "Đã xoá phiên"); showWizard();
+}
+
+/* ---------------- Cài đặt ---------------- */
+async function viewSettings() {
+  const s = await act(() => api("/api/settings"));
+  main.innerHTML = `<h1>Cài đặt</h1><p class="sub">Chỗ lưu, model và các thông số của pipeline.</p>
+    <div class="card"><h2>Chỗ lưu dữ liệu</h2>
+      <div class="keyrow"><input id="dir" value="${esc(s.data_dir)}"><button class="btn" id="pick">Chọn thư mục...</button><button class="btn primary" id="savedir">Lưu</button></div>
+      <p class="meta" style="margin-top:8px">Đổi thư mục sẽ không chuyển dữ liệu cũ sang. Phiên đăng nhập Google cũng nằm trong thư mục này, nên đổi chỗ thì cần đăng nhập lại.</p></div>
+    <div class="card"><h2>Model</h2>
+      <div class="grid2">
+        <div class="field"><label>Model viết kịch bản</label><input id="model" list="models" value="${esc(s.model)}"></div>
+        <div class="field"><label>Model QC <span class="hint">(có thể dùng bản Pro để chấm kỹ hơn)</span></label><input id="qc_model" list="models" value="${esc(s.qc_model)}"></div>
+      </div><datalist id="models"><option value="gemini-flash-latest"><option value="gemini-pro-latest"></datalist>
+      <button class="btn sm" id="loadm">Tải danh sách model từ key</button></div>
+    <div class="card"><h2>Nâng cao</h2>
+      <div class="grid3">
+        <div class="field"><label>Điểm QC tối thiểu (1–5)</label><input id="qc_min_score" type="number" min="1" max="5" value="${s.qc_min_score}"></div>
+        <div class="field"><label>Số vòng sửa kịch bản</label><input id="qc_max_rounds" type="number" min="1" max="6" value="${s.qc_max_rounds}"></div>
+        <div class="field"><label>Số lần render lại mỗi cảnh</label><input id="max_render_attempts" type="number" min="1" max="10" value="${s.max_render_attempts}"></div>
+      </div>
+      <div class="field"><label>Thư mục tải về <span class="hint">nơi Chrome lưu MP4 tải từ Flow</span></label><input id="downloads_dir" value="${esc(s.downloads_dir)}"></div>
+      <div class="field"><label>Trình duyệt đăng nhập Google <span class="hint">đường dẫn chrome.exe hoặc msedge.exe</span></label><input id="browser_path" value="${esc(s.browser_path)}"></div>
+      <button class="btn primary" id="saveadv">Lưu cài đặt</button></div>`;
+  $("#pick").onclick = async () => { try { const r = await api("/api/setup/pick-folder", {method: "POST"}); if (r.path) $("#dir").value = r.path; } catch (e) { toast(e.message, true); } };
+  $("#savedir").onclick = async () => {
+    if (!confirm("Đổi chỗ lưu dữ liệu? Dữ liệu cũ vẫn nằm ở thư mục cũ.")) return;
+    const r = await act(() => api("/api/setup/storage", {method: "POST", json: {path: $("#dir").value}}), "Đã đổi chỗ lưu");
+    if (!r.complete) showWizard(); else viewSettings();
+  };
+  $("#loadm").onclick = async () => {
+    const r = await act(() => api("/api/setup/recheck-key", {method: "POST"}));
+    $("#models").innerHTML = ["gemini-flash-latest", "gemini-pro-latest", ...r.models].map(m => `<option value="${esc(m)}">`).join("");
+    toast(`Đã tải ${r.models.length} model`);
+  };
+  $("#saveadv").onclick = async () => {
+    const v = id => $("#" + id).value;
+    await act(() => api("/api/settings", {method: "POST", json: {model: v("model"), qc_model: v("qc_model"), downloads_dir: v("downloads_dir"),
+      browser_path: v("browser_path"), qc_min_score: +v("qc_min_score"), qc_max_rounds: +v("qc_max_rounds"), max_render_attempts: +v("max_render_attempts")}}), "Đã lưu cài đặt");
+  };
+}
+
+/* ---------------- boot: chưa setup đủ thì bắt buộc vào wizard ---------------- */
+(async () => {
+  try { setup = await api("/api/setup"); } catch (e) { $("#root").innerHTML = `<div class="empty">Không kết nối được server: ${esc(e.message)}</div>`; return; }
+  if (!setup.complete) showWizard(); else startApp();
+})();
+</script>
+</body>
+</html>

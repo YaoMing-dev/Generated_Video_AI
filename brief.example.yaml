@@ -1,0 +1,17 @@
+topic: "Một ngày của cô mèo cam làm barista ở quán cà phê Hà Nội"
+goal: "Video giải trí dễ thương, kéo follow"
+audience: "Gen Z Việt Nam thích mèo và cà phê"
+platform: "TikTok"
+language: "vi"
+duration_seconds: 24      # tổng thời lượng
+scene_seconds: 8          # Veo tạo mỗi clip khoảng 8 giây
+aspect_ratio: "9:16"
+style: "cinematic, ấm áp, ánh nắng sáng sớm, màu phim"
+characters:
+  - "Mèo cam mập, mắt xanh lá, đeo tạp dề nâu nhỏ có viền trắng"
+must_include:
+  - "Cà phê trứng"
+avoid:
+  - "logo"
+  - "Starbucks"
+notes: "Kết thúc bằng câu kêu gọi follow"
