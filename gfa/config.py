@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 from dotenv import dotenv_values, load_dotenv
 
-ROOT = Path(__file__).resolve().parent.parent
+# Chạy dạng .exe (PyInstaller): .env nằm cạnh file exe. Chạy từ source: thư mục gốc project.
+FROZEN = bool(getattr(sys, "frozen", False))
+ROOT = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent.parent
 ENV_FILE = ROOT / ".env"
 
 

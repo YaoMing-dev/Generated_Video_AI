@@ -6,3 +6,6 @@ browser-profile/
 browser-profile.json
 icons/
 .venv/
+build/
+dist/
+*.spec

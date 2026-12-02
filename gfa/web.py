@@ -219,12 +219,23 @@ def setup_storage(body: StorageIn):
 
 @app.post("/api/setup/pick-folder")
 def pick_folder():
-    """Mở hộp thoại chọn thư mục của hệ điều hành (process riêng để tkinter không đụng server)."""
-    code = ("import tkinter as t; from tkinter import filedialog as f; r=t.Tk(); r.withdraw(); "
-            "r.attributes('-topmost', True); import sys; sys.stdout.reconfigure(encoding='utf-8'); "
-            "print(f.askdirectory(title='Chọn thư mục lưu dữ liệu') or '', end='')")
+    """Mở hộp thoại chọn thư mục của hệ điều hành, chạy process riêng để không chặn server."""
+    if os.name == "nt":
+        ps = ("Add-Type -AssemblyName System.Windows.Forms;"
+              "[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+              "$d=New-Object System.Windows.Forms.FolderBrowserDialog;"
+              "$d.Description='Chọn thư mục lưu dữ liệu';$d.ShowNewFolderButton=$true;"
+              "$o=New-Object System.Windows.Forms.Form -Property @{TopMost=$true};"
+              "if($d.ShowDialog($o) -eq 'OK'){Write-Output $d.SelectedPath}")
+        cmd = ["powershell", "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-Command", ps]
+    elif not getattr(sys, "frozen", False):
+        cmd = [sys.executable, "-c", "import tkinter as t; from tkinter import filedialog as f; r=t.Tk(); r.withdraw(); "
+               "r.attributes('-topmost', True); print(f.askdirectory(title='Chọn thư mục lưu dữ liệu') or '', end='')"]
+    else:
+        raise HTTPException(400, "Hãy gõ đường dẫn thư mục vào ô.")
     try:
-        out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", timeout=600)
+        out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception as e:
         raise HTTPException(400, f"Không mở được hộp thoại, hãy gõ đường dẫn: {e}")
     path = out.stdout.strip()
@@ -502,11 +513,32 @@ def job(job_id: str):
     return JOBS[job_id].to_dict()
 
 
+def _already_running(port: int) -> bool:
+    import urllib.request
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(f"http://127.0.0.1:{port}/api/setup", timeout=2) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
 def serve(port: int = 8765, open_browser: bool = True) -> None:
+    import socket
+
     import uvicorn
 
-    threading.Thread(target=_verify_key_on_start, daemon=True).start()
     url = f"http://127.0.0.1:{port}"
+    if _already_running(port):
+        print(f"Gemini Flow Studio đã đang chạy, mở lại {url}")
+        if open_browser:
+            webbrowser.open(url)
+        return
+    with socket.socket() as sock:
+        if sock.connect_ex(("127.0.0.1", port)) == 0:
+            raise SystemExit(f"Cổng {port} đang bị chương trình khác dùng. Tắt chương trình đó hoặc chạy với --port khác.")
+
+    threading.Thread(target=_verify_key_on_start, daemon=True).start()
     print(f"Gemini Flow Studio đang chạy tại {url}  (Ctrl+C để tắt)")
     if open_browser:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()

@@ -59,6 +59,12 @@ def _http(path: str, method: str = "GET", timeout: float = 3):
 
 
 def is_running() -> bool:
+    import socket
+    # Windows chờ ~2s khi cổng đóng; thử TCP nhanh trước rồi mới gọi HTTP
+    with socket.socket() as sock:
+        sock.settimeout(0.3)
+        if sock.connect_ex(("127.0.0.1", CDP_PORT)) != 0:
+            return False
     try:
         _http("/json/version")
         return True

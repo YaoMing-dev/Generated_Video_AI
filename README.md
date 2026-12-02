@@ -6,6 +6,12 @@ App chạy trên máy tính của bạn để làm video ngắn bằng AI:
 
 Mọi thứ chạy cục bộ trên máy bạn, dùng tài khoản Google và API key của chính bạn.
 
+## ⬇ [Tải bản mới nhất cho Windows (.zip)](https://github.com/YaoMing-dev/Generated_Video_AI/releases/latest/download/GeminiFlowStudio-windows.zip)
+
+Giải nén, bấm đúp **`GeminiFlowStudio.exe`** là chạy. **Không cần cài Python, không cần build.**
+
+> Tải ở link trên hoặc ở mục **Releases** bên phải trang. **Đừng** bấm nút xanh *Code → Download ZIP*: nút đó chỉ có source code, không có file exe.
+
 ---
 
 ## Mục lục
@@ -25,28 +31,27 @@ Mọi thứ chạy cục bộ trên máy bạn, dùng tài khoản Google và AP
 | Thứ cần có | Ghi chú |
 |---|---|
 | Máy Windows 10/11 | |
-| **Python 3.10 trở lên** | Tải tại [python.org/downloads](https://www.python.org/downloads/) |
 | **Google Chrome** hoặc **Microsoft Edge** | Dùng để đăng nhập Google |
 | **Tài khoản Google** dùng được [Google Flow](https://labs.google/fx/tools/flow) | Flow dùng credit của tài khoản. Nên dùng tài khoản phụ |
 | **Gemini API key** | Lấy miễn phí, hướng dẫn ở [bước 3.3](#33-kết-nối-gemini-api-key) |
 | *(Tuỳ chọn)* ffmpeg | Chỉ cần nếu muốn app tự ghép các cảnh thành 1 video |
 
-> **Khi cài Python, nhớ tick ô "Add python.exe to PATH"** ở màn hình đầu tiên của bộ cài. Quên tick thì `start.bat` sẽ báo không tìm thấy Python, phải cài lại.
-
 ---
 
 ## 2. Cài đặt và mở app
 
-1. Trên trang GitHub này, bấm nút xanh **Code**, chọn **Download ZIP**.
-2. Giải nén ra một thư mục, ví dụ `D:\GeminiFlowStudio-app`.
-3. Vào thư mục vừa giải nén, **bấm đúp `start.bat`**.
-   - Lần đầu, app sẽ tự cài thư viện, mất khoảng 1–2 phút. Cứ để cửa sổ đen chạy.
-   - Xong thì trình duyệt tự mở địa chỉ `http://127.0.0.1:8765`.
+1. Tải file [**GeminiFlowStudio-windows.zip**](https://github.com/YaoMing-dev/Generated_Video_AI/releases/latest/download/GeminiFlowStudio-windows.zip).
+2. Chuột phải vào file ZIP, chọn **Extract All...** để giải nén, ví dụ ra `D:\GeminiFlowStudio`.
+   Phải giải nén ra thư mục; bấm đúp chạy thẳng trong file ZIP sẽ không được.
+3. Mở thư mục `GeminiFlowStudio`, **bấm đúp `GeminiFlowStudio.exe`**.
+   - App mở trong vài giây, trình duyệt tự vào `http://127.0.0.1:8765`.
 4. **Không tắt cửa sổ đen** trong lúc dùng app. Tắt cửa sổ đó là tắt app.
 
-Những lần sau chỉ cần bấm đúp `start.bat` là app mở ngay.
+Những lần sau chỉ cần bấm đúp `GeminiFlowStudio.exe`. Bấm thêm lần nữa trong lúc app đang chạy thì nó chỉ mở lại trang web.
 
-> Nếu Windows hiện cảnh báo "Windows protected your PC", bấm **More info** rồi **Run anyway**.
+**Cập nhật bản mới:** tải ZIP mới, giải nén đè lên thư mục cũ. Dữ liệu (dự án, icon, phiên đăng nhập) nằm ở thư mục lưu bạn chọn, còn cài đặt và API key nằm trong file `.env` cạnh file exe. Giải nén đè lên thư mục cũ thì cả hai đều được giữ nguyên.
+
+> Nếu Windows hiện cảnh báo **"Windows protected your PC"**, bấm **More info** rồi **Run anyway**. Cảnh báo này hiện vì app chưa mua chứng chỉ ký số, không phải virus.
 
 ---
 
@@ -162,15 +167,14 @@ Dữ liệu nằm trong thư mục bạn chọn ở bước setup:
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| `start.bat` báo **"Chua cai Python"** | Cài lại Python, nhớ tick **Add python.exe to PATH**. Cài xong thì khởi động lại máy |
-| Cửa sổ đen báo **cài thư viện thất bại** | Kiểm tra mạng, rồi bấm đúp `start.bat` lại |
+| Bấm exe mà không thấy gì / bị antivirus chặn | Kiểm tra đã giải nén chưa. Nếu antivirus xoá file, thêm thư mục app vào danh sách cho phép rồi giải nén lại |
 | Trình duyệt không tự mở | Tự mở `http://127.0.0.1:8765` |
 | Google báo **"Trình duyệt này có thể không an toàn"** | Đóng cửa sổ đăng nhập rồi bấm lại. Nếu vẫn bị: vào **Cài đặt**, đổi trình duyệt sang Edge (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`), rồi đăng nhập lại |
 | Đã đăng nhập mà setup **vẫn báo chưa đăng nhập** | Giữ cửa sổ Chrome của app đang mở, bấm **Kiểm tra lại**. Nếu vẫn không được, vào **Tài khoản & API** và bấm **Xoá phiên** rồi đăng nhập lại |
 | API key bị từ chối | Tạo key mới ở AI Studio, copy đủ toàn bộ key, không dư dấu cách |
 | Viết kịch bản chậm hoặc báo lỗi 429 | Gói free của Gemini giới hạn số lần gọi mỗi phút. App tự thử lại, cứ chờ |
 | **Lấy video vừa tải** báo không thấy file | Chờ tải xong hẳn (không còn file `.crdownload`), hoặc dùng **Chọn file**. Nếu Chrome lưu ở chỗ khác Downloads, sửa trong **Cài đặt → Thư mục tải về** |
-| **Ghép video** báo thiếu ffmpeg | Mở PowerShell, chạy `winget install ffmpeg`, rồi tắt và mở lại `start.bat` |
+| **Ghép video** báo thiếu ffmpeg | Mở PowerShell, chạy `winget install ffmpeg`, rồi tắt và mở lại app |
 | Cổng 8765 đang bị dùng | Có thể app đang chạy ở cửa sổ khác. Tắt cửa sổ đen cũ rồi mở lại |
 
 ---
@@ -179,7 +183,7 @@ Dữ liệu nằm trong thư mục bạn chọn ở bước setup:
 
 Gặp lỗi thì gửi kèm:
 1. **Ảnh chụp màn hình** trang app lúc bị lỗi.
-2. **Nội dung trong cửa sổ đen** của `start.bat`: bôi đen chữ rồi bấm Ctrl+C để copy, hoặc chụp màn hình cửa sổ đó.
+2. **Nội dung trong cửa sổ đen** của app: bôi đen chữ rồi bấm Ctrl+C để copy, hoặc chụp màn hình cửa sổ đó.
 3. Bạn đang làm tới bước nào trong [mục 4](#4-làm-video-đầu-tiên).
 
 > **Đừng gửi API key, mật khẩu, file `.env` hay thư mục `browser-profile`** cho bất kỳ ai.
@@ -191,11 +195,15 @@ Gặp lỗi thì gửi kèm:
 <details>
 <summary>Chạy bằng dòng lệnh, dùng với agent Antigravity, tuỳ chỉnh prompt</summary>
 
-### Cài và chạy thủ công
+### Chạy từ source code (cần Python 3.10+)
 ```powershell
 pip install -r requirements.txt
 python -m gfa web
 ```
+Hoặc bấm đúp `start.bat` (tự tạo môi trường và cài thư viện).
+
+### Phát hành bản exe mới
+Mỗi lần push lên nhánh `main` (trừ khi chỉ sửa file `.md`), GitHub Actions tự build và đăng release mới kèm file ZIP (`.github/workflows/release.yml`). Build tay trên máy: `pip install pyinstaller` rồi `python build.py`, file ra ở `dist/`.
 
 ### Dùng với agent Antigravity
 1. Mở thư mục app trong Antigravity.
