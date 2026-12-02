@@ -1,6 +1,7 @@
 """Data model cho brief, kịch bản, QC và trạng thái render."""
 from __future__ import annotations
 
+import math
 from enum import Enum
 from typing import Optional
 
@@ -14,8 +15,9 @@ class Brief(BaseModel):
     audience: str = "Người xem mạng xã hội Việt Nam"
     platform: str = "TikTok / Reels / Shorts"
     language: str = "vi"
-    duration_seconds: int = 24
+    duration_seconds: int = 15
     scene_seconds: int = 8
+    scenes: Optional[int] = Field(default=None, ge=1, le=20, description="Số cảnh; bỏ trống thì tự tính từ thời lượng")
     aspect_ratio: str = "9:16"
     style: str = "cinematic, ánh sáng tự nhiên"
     characters: list[str] = Field(default_factory=list, description="Mô tả cố định ngoại hình nhân vật")
@@ -25,7 +27,10 @@ class Brief(BaseModel):
 
     @property
     def scene_count(self) -> int:
-        return max(1, round(self.duration_seconds / self.scene_seconds))
+        if self.scenes:
+            return self.scenes
+        # mỗi cảnh tối đa scene_seconds (Veo ~8s) -> làm tròn lên để đủ thời lượng
+        return max(1, math.ceil(self.duration_seconds / max(1, self.scene_seconds)))
 
 
 # ---------- Gemini output ----------

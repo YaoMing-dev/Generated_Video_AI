@@ -48,6 +48,11 @@ textarea{resize:vertical;min-height:70px} input:focus,textarea:focus,select:focu
 .pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--panel2);color:var(--muted)}
 .pill.ok{background:var(--ok-weak);color:var(--ok)} .pill.warn{background:var(--warn-weak);color:var(--warn)}
 .pill.err{background:var(--err-weak);color:var(--err)} .pill.info{background:var(--info-weak);color:var(--info)}
+.hidden{display:none!important}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--panel2);border-radius:10px}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:7px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--panel);color:var(--brand);box-shadow:0 1px 2px rgba(16,24,40,.12)}
 .status-box{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:10px;background:var(--panel2)}
 .meta{font-size:13px;color:var(--muted);margin:0 0 8px} .meta b{color:var(--text);font-weight:600}
 .banner{display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:10px;margin-bottom:16px;background:var(--warn-weak);color:var(--warn);font-weight:500}
@@ -131,6 +136,24 @@ async function act(fn, okMsg) {
 }
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast("Đã copy"); } catch { toast("Không copy được", true); } }
 function stopTimers() { clearInterval(timer); timer = null; }
+
+/* nhóm nút chọn 1 (thay cho dropdown); giá trị nằm trong input ẩn cùng tên */
+function seg(name, options, value) {
+  return `<div class="seg" data-seg="${name}"><input type="hidden" name="${name}" value="${esc(value)}">${options.map(([v, label]) =>
+    `<button type="button" class="${v === value ? "on" : ""}" data-v="${esc(v)}">${esc(label)}</button>`).join("")}</div>`;
+}
+function bindSegs(root) {
+  root.querySelectorAll(".seg").forEach(g => g.addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    g.querySelector("input").value = b.dataset.v;
+  }, true));
+}
+/* chia tổng thời lượng thành các cảnh <= 8 giây (giới hạn 1 clip Veo) */
+function scenePlan(total) {
+  const n = Math.max(1, Math.ceil(total / 8));
+  return {n, per: Math.min(8, Math.max(4, Math.round(total / n)))};
+}
 
 /* =====================================================================
    SETUP WIZARD (bắt buộc): chỗ lưu -> đăng nhập Google -> API key
@@ -356,15 +379,18 @@ async function viewCreate() {
         <div class="field"><label>Mục tiêu</label><input name="goal" value="Video giải trí, kéo follow"></div>
         <div class="field"><label>Khán giả</label><input name="audience" value="Người xem mạng xã hội Việt Nam"></div>
       </div>
-      <div class="grid3">
-        <div class="field"><label>Nền tảng</label><select name="platform"><option>TikTok</option><option>Reels</option><option>YouTube Shorts</option><option>YouTube</option></select></div>
-        <div class="field"><label>Tỉ lệ khung</label><select name="aspect_ratio"><option value="9:16">9:16 · dọc</option><option value="16:9">16:9 · ngang</option></select></div>
-        <div class="field"><label>Ngôn ngữ thoại</label><select name="language"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></div>
+      <div class="field"><label>Nền tảng</label>${seg("platform", [["TikTok", "TikTok"], ["Reels", "Reels"], ["YouTube Shorts", "YouTube Shorts"], ["YouTube", "YouTube"]], "TikTok")}</div>
+      <div class="grid2">
+        <div class="field"><label>Tỉ lệ khung</label>${seg("aspect_ratio", [["9:16", "9:16 · dọc"], ["16:9", "16:9 · ngang"]], "9:16")}</div>
+        <div class="field"><label>Ngôn ngữ thoại</label>${seg("language", [["vi", "Tiếng Việt"], ["en", "English"]], "vi")}</div>
       </div>
-      <div class="grid3">
-        <div class="field"><label>Tổng thời lượng <span class="hint">(giây)</span></label><input name="duration_seconds" type="number" min="8" max="120" value="24"></div>
-        <div class="field"><label>Mỗi cảnh <span class="hint">(giây, Veo ~8s)</span></label><input name="scene_seconds" type="number" min="4" max="8" value="8"></div>
-        <div class="field"><label>Số cảnh</label><input id="scnt" disabled></div>
+      <div class="field"><label>Thời lượng video</label>
+        <div class="row">${seg("dur_preset", [["10", "10 giây"], ["15", "15 giây"], ["custom", "Tuỳ chỉnh"]], "15")}
+          <input id="dur_custom" type="number" min="5" max="120" step="1" placeholder="Số giây" style="width:120px" class="hidden">
+          <span class="meta" id="plan" style="margin:0"></span></div>
+        <input type="hidden" name="duration_seconds" value="15">
+        <input type="hidden" name="scene_seconds" value="8">
+        <input type="hidden" name="scenes" value="2">
       </div>
       <div class="field"><label>Phong cách hình ảnh</label><input name="style" value="cinematic, ánh sáng tự nhiên, màu phim ấm"></div>
       <div class="field"><label>Nhân vật <span class="hint">mỗi dòng 1 nhân vật, mô tả ngoại hình cố định để giữ nhất quán giữa các cảnh</span></label>
@@ -383,14 +409,26 @@ thương hiệu</textarea></div>
     </form>
     <div id="joblog"></div>`;
   const f = $("#f");
-  const upd = () => $("#scnt").value = Math.max(1, Math.round((+f.duration_seconds.value || 8) / (+f.scene_seconds.value || 8)));
-  f.duration_seconds.oninput = f.scene_seconds.oninput = upd; upd();
+  bindSegs(f);
+  // Chọn thời lượng 1 lần -> tự chia cảnh (Veo tạo clip tối đa ~8 giây/cảnh)
+  const upd = () => {
+    const preset = f.dur_preset.value, custom = $("#dur_custom");
+    custom.classList.toggle("hidden", preset !== "custom");
+    const total = preset === "custom" ? Math.min(120, Math.max(5, Math.round(+custom.value || 0))) : +preset;
+    if (preset === "custom" && !+custom.value) { $("#plan").textContent = "Nhập số giây (5–120)"; return; }
+    const p = scenePlan(total);
+    f.duration_seconds.value = total; f.scene_seconds.value = p.per; f.scenes.value = p.n;
+    $("#plan").innerHTML = `→ <b>${p.n} cảnh</b>, mỗi cảnh khoảng ${p.per} giây`;
+  };
+  f.querySelector('[data-seg="dur_preset"]').addEventListener("click", () => { upd(); if (f.dur_preset.value === "custom") $("#dur_custom").focus(); });
+  $("#dur_custom").oninput = upd; upd();
   f.onsubmit = async e => {
     e.preventDefault();
+    if (f.dur_preset.value === "custom" && !+$("#dur_custom").value) { $("#dur_custom").focus(); return toast("Nhập số giây cho thời lượng tuỳ chỉnh", true); }
     const lines = n => f[n].value.split("\n").map(x => x.trim()).filter(Boolean);
     const brief = {topic: f.topic.value, goal: f.goal.value, audience: f.audience.value, platform: f.platform.value,
       aspect_ratio: f.aspect_ratio.value, language: f.language.value, duration_seconds: +f.duration_seconds.value,
-      scene_seconds: +f.scene_seconds.value, style: f.style.value, characters: lines("characters"),
+      scene_seconds: +f.scene_seconds.value, scenes: +f.scenes.value, style: f.style.value, characters: lines("characters"),
       must_include: lines("must_include"), avoid: lines("avoid"), notes: f.notes.value};
     const btn = f.querySelector(".btn.primary"), reset = () => { btn.disabled = false; btn.textContent = "Viết kịch bản"; };
     btn.disabled = true; btn.textContent = "Đang viết...";

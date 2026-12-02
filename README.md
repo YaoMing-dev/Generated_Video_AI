@@ -100,7 +100,8 @@ Xong 3 bước, bấm **Xem hướng dẫn**. App mở trang **Hướng dẫn & 
 ### Bước 1: Viết brief
 Vào **Tạo video mới**, điền:
 - **Chủ đề** (bắt buộc). Ví dụ: *Một ngày của cô mèo cam làm barista ở quán cà phê Hà Nội*.
-- Nền tảng, tỉ lệ khung (9:16 dọc hoặc 16:9 ngang), tổng thời lượng. Mỗi cảnh khoảng 8 giây.
+- Bấm chọn nền tảng, tỉ lệ khung (9:16 dọc hoặc 16:9 ngang), ngôn ngữ thoại.
+- **Thời lượng:** bấm **10 giây** hoặc **15 giây** (mặc định), hoặc **Tuỳ chỉnh** để nhập số giây một lần. App tự chia cảnh, mỗi cảnh tối đa 8 giây (giới hạn 1 clip của Veo), ví dụ 15 giây ra 2 cảnh.
 - **Nhân vật:** mô tả ngoại hình thật cụ thể để nhân vật giống nhau ở mọi cảnh. Ví dụ: *Mèo cam mập, mắt xanh lá, đeo tạp dề nâu nhỏ viền trắng*.
 - Những thứ bắt buộc có hoặc cần tránh.
 

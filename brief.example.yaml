@@ -3,7 +3,7 @@ goal: "Video giải trí dễ thương, kéo follow"
 audience: "Gen Z Việt Nam thích mèo và cà phê"
 platform: "TikTok"
 language: "vi"
-duration_seconds: 24      # tổng thời lượng
+duration_seconds: 15      # tổng thời lượng (10 hoặc 15 là hợp TikTok)
 scene_seconds: 8          # Veo tạo mỗi clip khoảng 8 giây
 aspect_ratio: "9:16"
 style: "cinematic, ấm áp, ánh nắng sáng sớm, màu phim"
