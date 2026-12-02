@@ -39,7 +39,17 @@ def create_run(brief: Brief, auto_approve: bool = False, log: Log = print) -> st
     d.mkdir(parents=True)
     (d / "brief.yaml").write_text(yaml.safe_dump(brief.model_dump(), allow_unicode=True, sort_keys=False), encoding="utf-8")
 
-    script, reports, passed = generate_with_qc(brief, log=log)
+    from .content import ProductCtx
+    ctx = ProductCtx()
+    if brief.product_id:
+        from . import products
+        try:
+            p = products.snapshot_into(brief.product_id, d / "product")
+        except products.ProductError as e:
+            raise UserError(str(e))
+        ctx = ProductCtx(product=p, images=[d / "product" / n for n in p.images])
+
+    script, reports, passed = generate_with_qc(brief, log=log, ctx=ctx)
     save_script(run_id, script)
     (d / "script.md").write_text(script_markdown(script, reports), encoding="utf-8")
     (d / "qc_content.json").write_text(json.dumps([r.model_dump() for r in reports], ensure_ascii=False, indent=2), encoding="utf-8")
@@ -155,7 +165,8 @@ def qc_videos(run_id: str, scene_id: int | None = None, log: Log = print) -> int
     from .video_qc import review
 
     st = S.load(run_id)
-    bible = load_script(run_id).character_bible
+    sc = load_script(run_id)
+    bible = sc.character_bible + (f"\nSẢN PHẨM (phải giống mô tả này): {sc.product_bible}" if sc.product_bible else "")
     targets = [s for s in st.scenes if s.status == SceneStatus.rendered and (scene_id is None or s.id == scene_id)]
     if not targets:
         log("Không có cảnh nào chờ QC video.")
@@ -211,6 +222,13 @@ def report(run_id: str, merge: bool = False, log: Log = print) -> dict:
                         "-i", str(d / "concat.txt"), "-c", "copy", str(final)], check=True)
         log(f"✓ Đã ghép: {final}")
     return {"markdown": "\n".join(lines), "final": str(final) if final else None}
+
+
+def run_product(run_id: str) -> dict | None:
+    f = S.run_dir(run_id) / "product" / "product.json"
+    if not f.exists():
+        return None
+    return json.loads(f.read_text(encoding="utf-8"))
 
 
 def list_runs() -> list[dict]:

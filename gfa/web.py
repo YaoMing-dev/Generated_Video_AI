@@ -21,11 +21,12 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from . import browser
+from . import products as P
 from . import service as svc
 from . import state as S
 from .config import ENV_FILE, key_fingerprint, save_env, settings
 from .llm import MissingKey, test_key
-from .schemas import Brief
+from .schemas import Brief, Product
 
 STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="Gemini Flow Studio", docs_url=None, redoc_url=None)
@@ -82,6 +83,7 @@ async def _local_only(request: Request, call_next):
     return await call_next(request)
 
 
+@app.exception_handler(P.ProductError)
 @app.exception_handler(svc.UserError)
 @app.exception_handler(MissingKey)
 @app.exception_handler(RuntimeError)
@@ -331,6 +333,71 @@ def icon_delete(name: str):
     return {"ok": True}
 
 
+# ---------------- sản phẩm ----------------
+@app.get("/api/products")
+def products_list():
+    return [p.model_dump() for p in P.list_all()]
+
+
+@app.get("/api/products/{pid}")
+def product_get(pid: str):
+    return P.get(pid).model_dump()
+
+
+@app.post("/api/products")
+def product_create(body: Product):
+    body.id = ""
+    return P.save(body).model_dump()
+
+
+@app.put("/api/products/{pid}")
+def product_update(pid: str, body: Product):
+    P.get(pid)
+    body.id = pid
+    return P.save(body).model_dump()
+
+
+@app.delete("/api/products/{pid}")
+def product_delete(pid: str):
+    P.get(pid)
+    P.delete(pid)
+    return {"ok": True}
+
+
+@app.post("/api/products/{pid}/images")
+async def product_images_add(pid: str, files: list[UploadFile] = File(...)):
+    p, errors = None, []
+    for f in files:
+        try:
+            p = P.add_image(pid, f.filename or "", await f.read())
+        except P.ProductError as e:
+            errors.append(f"{f.filename}: {e}")
+    if p is None:
+        raise HTTPException(400, "; ".join(errors) or "Không có ảnh hợp lệ")
+    return {**p.model_dump(), "errors": errors}
+
+
+@app.delete("/api/products/{pid}/images/{name}")
+def product_image_delete(pid: str, name: str):
+    return P.remove_image(pid, name).model_dump()
+
+
+@app.get("/api/products/{pid}/images/{name}")
+def product_image(pid: str, name: str):
+    return FileResponse(P.image_path(pid, name), headers={"X-Content-Type-Options": "nosniff"})
+
+
+@app.get("/api/runs/{run_id}/product-images/{name}")
+def run_product_image(run_id: str, name: str, download: bool = False):
+    import re as _re
+    if not _re.fullmatch(r"img_[0-9a-f]{8}\.(jpg|jpeg|png|webp)", name):
+        raise HTTPException(400, "Tên ảnh không hợp lệ")
+    f = S.run_dir(_run(run_id)) / "product" / name
+    if not f.exists():
+        raise HTTPException(404, "Không có ảnh")
+    return FileResponse(f, filename=name if download else None)
+
+
 # ---------------- Google account (browser) ----------------
 @app.get("/api/google/status")
 def google_status():
@@ -398,7 +465,8 @@ def run_detail(run_id: str):
     jobs = [j.to_dict() for j in JOBS.values() if j.run_id == rid]
     return {"state": json.loads(st.model_dump_json()), "script": svc.load_script(rid).model_dump(),
             "qc_content": qc, "jobs": sorted(jobs, key=lambda j: j["started"])[-3:],
-            "has_final": (d / "final.mp4").exists(), "downloads_dir": str(settings.downloads_dir)}
+            "has_final": (d / "final.mp4").exists(), "downloads_dir": str(settings.downloads_dir),
+            "product": svc.run_product(rid)}
 
 
 class ApproveIn(BaseModel):

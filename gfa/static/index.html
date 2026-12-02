@@ -49,6 +49,15 @@ textarea{resize:vertical;min-height:70px} input:focus,textarea:focus,select:focu
 .pill.ok{background:var(--ok-weak);color:var(--ok)} .pill.warn{background:var(--warn-weak);color:var(--warn)}
 .pill.err{background:var(--err-weak);color:var(--err)} .pill.info{background:var(--info-weak);color:var(--info)}
 .hidden{display:none!important}
+.prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.prod{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden;cursor:pointer}
+.prod:hover{border-color:var(--brand)}
+.prod .thumb{height:150px;background:var(--panel2);display:grid;place-items:center;color:var(--muted);font-size:13px}
+.prod .thumb img{width:100%;height:100%;object-fit:cover}
+.prod .pb{padding:12px 14px}
+.pimgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:14px}
+.pimg{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel2);text-align:center;padding-bottom:8px}
+.pimg img{width:100%;height:120px;object-fit:cover;display:block;margin-bottom:8px}
 .seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--panel2);border-radius:10px}
 .seg button{border:0;background:none;padding:7px 14px;border-radius:7px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
 .seg button:hover{color:var(--text)}
@@ -281,6 +290,7 @@ function startApp() {
       <div class="logo">Gemini <span>Flow</span> Studio</div>
       <button class="nav" data-view="home">Hướng dẫn & checklist</button>
       <button class="nav" data-view="create">Tạo video mới</button>
+      <button class="nav" data-view="products">Sản phẩm</button>
       <button class="nav" data-view="runs">Dự án</button>
       <button class="nav" data-view="icons">Thư viện icon</button>
       <div class="nav-sep"></div>
@@ -293,7 +303,8 @@ function startApp() {
   document.querySelectorAll(".nav").forEach(b => b.onclick = () => go(b.dataset.view));
   const h = location.hash.slice(1);
   if (h.startsWith("run/")) go("run", h.slice(4));
-  else go(["home", "create", "runs", "icons", "account", "settings"].includes(h) ? h : "home");
+  else if (h.startsWith("product/")) go("product", h.slice(8));
+  else go(["home", "create", "products", "runs", "icons", "account", "settings"].includes(h) ? h : "home");
 }
 async function refreshSetup() {
   try { setup = await api("/api/setup"); } catch { return setup; }
@@ -307,9 +318,11 @@ function setupBanner() {
 }
 function go(view, runId = null) {
   current = {view, runId}; stopTimers(); dirty.clear(); watching = null;
-  document.querySelectorAll(".nav").forEach(b => b.classList.toggle("active", b.dataset.view === (view === "run" ? "runs" : view)));
-  history.replaceState(null, "", "#" + (runId ? `run/${runId}` : view));
-  ({home: viewHome, create: viewCreate, runs: viewRuns, run: viewRun, icons: viewIcons, account: viewAccount, settings: viewSettings})[view]();
+  const navOf = {run: "runs", product: "products"};
+  document.querySelectorAll(".nav").forEach(b => b.classList.toggle("active", b.dataset.view === (navOf[view] || view)));
+  history.replaceState(null, "", "#" + (runId ? `${view}/${runId}` : view));
+  ({home: viewHome, create: viewCreate, products: viewProducts, product: viewProduct, runs: viewRuns, run: viewRun,
+    icons: viewIcons, account: viewAccount, settings: viewSettings})[view]();
 }
 
 /* ---------------- Hướng dẫn & checklist ---------------- */
@@ -366,13 +379,21 @@ async function viewHome() {
 }
 
 /* ---------------- Tạo video ---------------- */
+let createPreselect = "";
 async function viewCreate() {
   await refreshSetup();
   const ok = setup?.complete;
+  let prods = []; try { prods = await api("/api/products"); } catch {}
+  const preselect = createPreselect; createPreselect = "";
   main.innerHTML = `${setupBanner()}
     <h1>Tạo video mới</h1>
     <p class="sub">Điền brief. Gemini sẽ viết kịch bản và tự kiểm tra chất lượng, bạn duyệt xong mới render trên Flow.</p>
     <form class="card" id="f">
+      <div class="field"><label>Sản phẩm <span class="hint">tuỳ chọn · Gemini sẽ đọc thông tin và ảnh sản phẩm để viết kịch bản bám đúng sản phẩm</span></label>
+        <div class="row"><select name="product_id" style="max-width:420px"><option value="">Không dùng sản phẩm</option>
+          ${prods.map(p => `<option value="${esc(p.id)}" ${p.id === preselect ? "selected" : ""}>${esc(p.name)}${p.images.length ? ` · ${p.images.length} ảnh` : ""}</option>`).join("")}</select>
+          <button type="button" class="btn sm" onclick="go('product','new')">Thêm sản phẩm</button></div>
+        <div id="pprev" class="row" style="margin-top:8px"></div></div>
       <div class="field"><label>Chủ đề video *</label>
         <input name="topic" required placeholder="VD: Một ngày của cô mèo cam làm barista ở quán cà phê Hà Nội"></div>
       <div class="grid2">
@@ -409,6 +430,17 @@ thương hiệu</textarea></div>
     </form>
     <div id="joblog"></div>`;
   const f = $("#f");
+  const showProd = (fill) => {
+    const p = prods.find(x => x.id === f.product_id.value);
+    $("#pprev").innerHTML = p ? p.images.slice(0, 6).map(n => `<img src="/api/products/${esc(p.id)}/images/${esc(n)}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`).join("")
+      + `<span class="meta" style="margin:0">${esc([p.price, p.offer].filter(Boolean).join(" · "))}</span>` : "";
+    if (p && fill) {
+      if (!f.topic.value.trim()) f.topic.value = `Video giới thiệu ${p.name}`;
+      if (p.target_customer) f.audience.value = p.target_customer;
+      if (f.goal.value === "Video giải trí, kéo follow") f.goal.value = "Giới thiệu sản phẩm, thúc đẩy mua hàng";
+    }
+  };
+  f.product_id.onchange = () => showProd(true); showProd(true);
   bindSegs(f);
   // Chọn thời lượng 1 lần -> tự chia cảnh (Veo tạo clip tối đa ~8 giây/cảnh)
   const upd = () => {
@@ -429,7 +461,7 @@ thương hiệu</textarea></div>
     const brief = {topic: f.topic.value, goal: f.goal.value, audience: f.audience.value, platform: f.platform.value,
       aspect_ratio: f.aspect_ratio.value, language: f.language.value, duration_seconds: +f.duration_seconds.value,
       scene_seconds: +f.scene_seconds.value, scenes: +f.scenes.value, style: f.style.value, characters: lines("characters"),
-      must_include: lines("must_include"), avoid: lines("avoid"), notes: f.notes.value};
+      must_include: lines("must_include"), avoid: lines("avoid"), notes: f.notes.value, product_id: f.product_id.value};
     const btn = f.querySelector(".btn.primary"), reset = () => { btn.disabled = false; btn.textContent = "Viết kịch bản"; };
     btn.disabled = true; btn.textContent = "Đang viết...";
     try {
@@ -452,6 +484,89 @@ function watchJob(id, sel, onEnd) {
     if (j.status === "running") setTimeout(tick, 1200); else onEnd && onEnd(j);
   };
   tick();
+}
+
+/* ---------------- Sản phẩm ---------------- */
+async function viewProducts() {
+  const items = await act(() => api("/api/products"));
+  main.innerHTML = `<div class="row"><div><h1>Sản phẩm</h1>
+      <p class="sub">Lưu thông tin và ảnh sản phẩm một lần, dùng lại cho nhiều video. Gemini chỉ dùng đúng thông tin bạn nhập, không tự bịa tính năng hay giá.</p></div>
+    <span class="spacer"></span><button class="btn primary" onclick="go('product','new')">Thêm sản phẩm</button></div>
+    ${items.length ? `<div class="prods">${items.map(p => `<div class="prod" onclick="go('product','${esc(p.id)}')">
+        <div class="thumb">${p.images[0] ? `<img src="/api/products/${esc(p.id)}/images/${esc(p.images[0])}" alt="">` : `<span>Chưa có ảnh</span>`}</div>
+        <div class="pb"><b>${esc(p.name)}</b><div class="meta" style="margin:2px 0 0">${esc([p.category, p.price].filter(Boolean).join(" · ") || "—")}</div>
+        <div class="meta" style="margin:2px 0 0">${p.images.length} ảnh · ${p.features.length} điểm nổi bật</div></div></div>`).join("")}</div>`
+    : `<div class="card"><div class="empty">Chưa có sản phẩm nào.<br>Thêm sản phẩm để làm video quảng bá: tên, mô tả, điểm nổi bật, giá, ảnh.<br><br>
+        <button class="btn primary" onclick="go('product','new')">Thêm sản phẩm đầu tiên</button></div></div>`}`;
+}
+
+async function viewProduct() {
+  const id = current.runId, isNew = id === "new";
+  let p = {name: "", category: "", description: "", features: [], price: "", offer: "", target_customer: "", link: "", notes: "", images: []};
+  if (!isNew) { try { p = await api(`/api/products/${id}`); } catch (e) { main.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; } }
+  main.innerHTML = `
+    <button class="btn sm" onclick="go('products')">← Sản phẩm</button>
+    <div class="row" style="margin:14px 0 4px"><h1>${isNew ? "Thêm sản phẩm" : esc(p.name)}</h1><span class="spacer"></span>
+      ${isNew ? "" : `<button class="btn primary" id="mkvid">Tạo video cho sản phẩm này</button>`}</div>
+    <p class="sub">Điền càng cụ thể, kịch bản càng sát. Ô có dấu * là bắt buộc.</p>
+    <form class="card" id="pf">
+      <div class="grid2">
+        <div class="field"><label>Tên sản phẩm *</label><input name="name" required value="${esc(p.name)}" placeholder="VD: Bình giữ nhiệt Lumi 500ml"></div>
+        <div class="field"><label>Loại sản phẩm</label><input name="category" value="${esc(p.category)}" placeholder="VD: Đồ gia dụng, mỹ phẩm, đồ ăn..."></div>
+      </div>
+      <div class="field"><label>Mô tả</label><textarea name="description" placeholder="Sản phẩm là gì, dùng để làm gì, chất liệu, kích thước...">${esc(p.description)}</textarea></div>
+      <div class="field"><label>Điểm nổi bật <span class="hint">mỗi dòng 1 ý · Gemini sẽ dùng làm nội dung chính của video</span></label>
+        <textarea name="features" placeholder="Giữ lạnh 24 giờ&#10;Inox 316 an toàn&#10;Nắp chống tràn">${esc(p.features.join("\n"))}</textarea></div>
+      <div class="grid3">
+        <div class="field"><label>Giá</label><input name="price" value="${esc(p.price)}" placeholder="VD: 299.000đ"></div>
+        <div class="field"><label>Khuyến mãi</label><input name="offer" value="${esc(p.offer)}" placeholder="VD: Giảm 20% tuần này"></div>
+        <div class="field"><label>Khách hàng mục tiêu</label><input name="target_customer" value="${esc(p.target_customer)}" placeholder="VD: Dân văn phòng 22–35 tuổi"></div>
+      </div>
+      <div class="field"><label>Link sản phẩm</label><input name="link" value="${esc(p.link)}" placeholder="Shopee, TikTok Shop, website..."></div>
+      <div class="field"><label>Lưu ý cho Gemini <span class="hint">điều không được nói, cách dùng đúng, chứng nhận có thật...</span></label>
+        <textarea name="notes">${esc(p.notes)}</textarea></div>
+      <div class="row"><span class="spacer"></span>
+        ${isNew ? "" : `<button type="button" class="btn danger" id="pdel">Xoá sản phẩm</button>`}
+        <button class="btn primary">${isNew ? "Lưu và thêm ảnh" : "Lưu thông tin"}</button></div>
+    </form>
+    ${isNew ? `<div class="card"><h2>Ảnh sản phẩm</h2><p class="meta">Lưu thông tin trước, sau đó thêm ảnh.</p></div>` : `
+    <div class="card"><h2>Ảnh sản phẩm <span class="hint">${p.images.length}/8 · JPG, PNG, WebP, tối đa 10MB</span></h2>
+      <p class="meta">Gemini xem ảnh để mô tả đúng hình dáng, màu sắc, bao bì sản phẩm trong prompt video. Nên có ảnh nền trơn, rõ sản phẩm, vài góc khác nhau.
+        Ảnh này cũng dùng được làm ảnh tham chiếu khi tạo video trên Flow.</p>
+      <div class="drop" id="pdrop">Kéo thả ảnh vào đây, hoặc <label class="btn sm" style="display:inline-flex;margin:0 4px">chọn ảnh<input type="file" id="pimg" multiple accept=".jpg,.jpeg,.png,.webp" hidden></label></div>
+      <div class="pimgs">${p.images.map(n => `<div class="pimg"><img src="/api/products/${esc(p.id)}/images/${esc(n)}" alt="">
+        <button class="btn danger sm" data-img="${esc(n)}">Xoá</button></div>`).join("")}</div>
+    </div>`}`;
+  const f = $("#pf");
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const body = {name: f.name.value, category: f.category.value, description: f.description.value,
+      features: f.features.value.split("\n").map(x => x.trim()).filter(Boolean), price: f.price.value, offer: f.offer.value,
+      target_customer: f.target_customer.value, link: f.link.value, notes: f.notes.value};
+    const r = await act(() => api(isNew ? "/api/products" : `/api/products/${id}`, {method: isNew ? "POST" : "PUT", json: body}), "Đã lưu sản phẩm");
+    go("product", r.id);
+  };
+  if (isNew) return;
+  $("#mkvid").onclick = () => { createPreselect = id; go("create"); };
+  $("#pdel").onclick = async () => {
+    if (!confirm(`Xoá sản phẩm "${p.name}" và toàn bộ ảnh của nó? Các video đã tạo vẫn giữ bản sao riêng.`)) return;
+    await act(() => api(`/api/products/${id}`, {method: "DELETE"}), "Đã xoá sản phẩm"); go("products");
+  };
+  const send = async files => {
+    if (!files.length) return;
+    const fd = new FormData(); [...files].forEach(x => fd.append("files", x));
+    const r = await act(() => api(`/api/products/${id}/images`, {method: "POST", body: fd}));
+    toast(r.errors?.length ? "Một số ảnh lỗi: " + r.errors.join("; ") : "Đã thêm ảnh", !!r.errors?.length); viewProduct();
+  };
+  $("#pimg").onchange = e => send(e.target.files);
+  const drop = $("#pdrop");
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); send(e.dataTransfer.files); };
+  document.querySelectorAll("[data-img]").forEach(b => b.onclick = async () => {
+    if (!confirm("Xoá ảnh này?")) return;
+    await act(() => api(`/api/products/${id}/images/${b.dataset.img}`, {method: "DELETE"}), "Đã xoá ảnh"); viewProduct();
+  });
 }
 
 /* ---------------- Dự án ---------------- */
@@ -522,6 +637,12 @@ function renderRun(d) {
         `<span class="pill ${it.score >= 4 ? "ok" : it.score >= 3 ? "warn" : "err"}" title="${esc(it.comment)}">${esc(it.criterion)} ${it.score}/5</span>`).join("")}</div>
         ${r.scene_issues.length ? `<ul>${r.scene_issues.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<p class="meta">${esc(r.fix_instructions)}</p>`).join("")}
     </details></div>
+    ${d.product ? `<div class="card"><h2>Sản phẩm: ${esc(d.product.name)}</h2>
+      ${sc.product_bible ? `<p class="meta"><b>Mô tả sản phẩm trong prompt:</b> ${esc(sc.product_bible)}</p>` : ""}
+      ${d.product.images.length ? `<p class="meta">Trên Flow, có thể tải ảnh sản phẩm lên làm ảnh tham chiếu (Ingredients / Frames) để sản phẩm trong video giống thật hơn.</p>
+        <div class="pimgs">${d.product.images.map(n => `<div class="pimg"><img src="/api/runs/${esc(st.run_id)}/product-images/${esc(n)}" alt="">
+          <a class="btn sm" href="/api/runs/${esc(st.run_id)}/product-images/${esc(n)}?download=true">Tải ảnh</a></div>`).join("")}</div>` : ""}
+    </div>` : ""}
     <div class="card"><details><summary>Nhân vật, caption, hashtag</summary>
       <p><b>Nhân vật:</b> ${esc(sc.character_bible)}</p><p><b>Caption:</b> ${esc(sc.caption)}</p><p>${esc(sc.hashtags.join(" "))}</p>
       <button class="btn sm" id="cpcap">Copy caption</button></details></div>`;

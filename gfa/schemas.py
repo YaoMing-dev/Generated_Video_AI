@@ -8,6 +8,28 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 
+# ---------- Sản phẩm ----------
+class Product(BaseModel):
+    id: str = ""
+    name: str
+    category: str = ""
+    description: str = ""
+    features: list[str] = Field(default_factory=list, description="Điểm nổi bật / USP")
+    price: str = ""
+    offer: str = Field(default="", description="Khuyến mãi, ưu đãi")
+    target_customer: str = ""
+    link: str = ""
+    notes: str = Field(default="", description="Lưu ý: điều không được nói, cách dùng, chất liệu...")
+    images: list[str] = Field(default_factory=list, description="Tên file ảnh trong thư mục sản phẩm")
+    updated_at: float = 0
+
+    def as_text(self) -> str:
+        rows = [("Tên sản phẩm", self.name), ("Loại", self.category), ("Mô tả", self.description),
+                ("Điểm nổi bật", "; ".join(self.features)), ("Giá", self.price), ("Khuyến mãi", self.offer),
+                ("Khách hàng mục tiêu", self.target_customer), ("Link", self.link), ("Lưu ý", self.notes)]
+        return "\n".join(f"- {k}: {v}" for k, v in rows if v)
+
+
 # ---------- Input ----------
 class Brief(BaseModel):
     topic: str
@@ -24,6 +46,7 @@ class Brief(BaseModel):
     must_include: list[str] = Field(default_factory=list)
     avoid: list[str] = Field(default_factory=list)
     notes: str = ""
+    product_id: str = Field(default="", description="Sản phẩm dùng cho video (tuỳ chọn)")
 
     @property
     def scene_count(self) -> int:
@@ -46,6 +69,7 @@ class Script(BaseModel):
     title: str
     logline: str
     character_bible: str = Field(description="Mô tả ngoại hình nhân vật, lặp nguyên văn trong mọi prompt")
+    product_bible: str = Field(default="", description="Mô tả ngoại hình sản phẩm (tiếng Anh), lặp nguyên văn trong prompt có sản phẩm")
     scenes: list[Scene]
     caption: str = ""
     hashtags: list[str] = Field(default_factory=list)

@@ -102,8 +102,16 @@ Xong 3 bước, bấm **Xem hướng dẫn**. App mở trang **Hướng dẫn & 
 
 ## 4. Làm video đầu tiên
 
+### Bước 0 (tuỳ chọn): Nhập sản phẩm
+Làm video quảng bá sản phẩm thì vào **Sản phẩm → Thêm sản phẩm**:
+- Điền tên, mô tả, **điểm nổi bật** (mỗi dòng 1 ý), giá, khuyến mãi, khách hàng mục tiêu, link, lưu ý.
+- Bấm **Lưu và thêm ảnh**, rồi kéo thả ảnh sản phẩm (tối đa 8 ảnh, JPG/PNG/WebP). Nên dùng ảnh rõ, nền trơn, chụp vài góc.
+- Bấm **Tạo video cho sản phẩm này**: form tạo video tự chọn sẵn sản phẩm và điền chủ đề.
+
+Gemini đọc cả thông tin lẫn ảnh, mô tả đúng hình dáng sản phẩm trong prompt, và **chỉ dùng thông tin bạn nhập, không bịa tính năng hay giá**. QC chấm thêm tiêu chí "đúng sản phẩm". Trên trang dự án có sẵn ảnh sản phẩm để tải về, dùng làm ảnh tham chiếu khi tạo video trên Flow.
+
 ### Bước 1: Viết brief
-Vào **Tạo video mới**, điền:
+Vào **Tạo video mới**, chọn sản phẩm nếu có, rồi điền:
 - **Chủ đề** (bắt buộc). Ví dụ: *Một ngày của cô mèo cam làm barista ở quán cà phê Hà Nội*.
 - Bấm chọn nền tảng, tỉ lệ khung (9:16 dọc hoặc 16:9 ngang), ngôn ngữ thoại.
 - **Thời lượng:** bấm **10 giây** hoặc **15 giây** (mặc định), hoặc **Tuỳ chỉnh** để nhập số giây một lần. App tự chia cảnh, mỗi cảnh tối đa 8 giây (giới hạn 1 clip của Veo), ví dụ 15 giây ra 2 cảnh.
@@ -147,7 +155,8 @@ Khi mọi cảnh đều "Đạt":
 | Mục | Dùng để |
 |---|---|
 | **Hướng dẫn & checklist** | Xem tiến độ, checklist và hướng dẫn |
-| **Tạo video mới** | Nhập brief, cho Gemini viết kịch bản |
+| **Tạo video mới** | Nhập brief, chọn sản phẩm (nếu có), cho Gemini viết kịch bản |
+| **Sản phẩm** | Lưu thông tin và ảnh sản phẩm để dùng lại cho nhiều video |
 | **Dự án** | Danh sách mọi video đã tạo, mở ra để duyệt, render, QC, xuất |
 | **Thư viện icon** | Kho icon dùng chung: kéo thả file SVG, PNG, WebP, JPG, GIF, ICO vào. Mỗi icon có nút copy mã SVG, copy link, tải về, xoá |
 | **Tài khoản & API** | Xem trạng thái đăng nhập Google, đăng xuất hoặc đổi tài khoản, thay hoặc kiểm tra lại API key |
@@ -157,6 +166,7 @@ Dữ liệu nằm trong thư mục bạn chọn ở bước setup:
 ```
 <thư mục lưu>\
   runs\<mã dự án>\     kịch bản, điểm QC, videos\, final.mp4
+  products\            thông tin và ảnh sản phẩm
   icons\               thư viện icon
   browser-profile\     phiên đăng nhập Google của cửa sổ app
 ```
